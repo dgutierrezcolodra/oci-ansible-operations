@@ -3,7 +3,7 @@
 # Tool: oracle.oci for the latest Release Update (N); OCI CLI for N-1 / N-2 (older_release=true).
 # Older than N-2: Service Request.
 # Usage:
-#   ansible-playbook playbooks/createDBSWImage.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/createDBSWImage.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e image_display_name=db-19-ru-<version> -e image_db_version=19.0.0.0 \
 #     -e image_patch_set=<Release Update version> [-e older_release=true]
 - name: Create a database software image
@@ -21,4 +21,4 @@
 
     - name: Show the image OCID (use it as image_ocid)
       ansible.builtin.debug:
-        msg: "image_ocid: {{ created_image_ocid }}  (put it in resources/<exadb>.yml)"
+        msg: "image_ocid: {{ created_image_ocid }}  (put it in your configuration file)"

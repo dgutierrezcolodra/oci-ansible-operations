@@ -1,0 +1,6 @@
+# CODEOWNERS for the non-production configuration repository (example).
+# Rename to .github/CODEOWNERS, set your GitHub teams, and protect main (pull request + 1 approval).
+# Each environment has its own reviewers. No one approves their own change.
+/dev/    @__ORG__/__DEV_DBA_APPROVERS__
+/test/   @__ORG__/__TEST_DBA_APPROVERS__
+/uat/    @__ORG__/__UAT_DBA_APPROVERS__

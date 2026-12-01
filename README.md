@@ -2,7 +2,7 @@
 
 Day 2 operations for **Exadata Database Service on Dedicated Infrastructure (ExaDB-D) on Oracle AI Database@Google Cloud**, with Ansible.
 
-This repository is the companion of the workshop deck *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (v1.2, December 2026). Every operation in the deck has a playbook here, with the same name.
+This repository is the companion of the workshop deck *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (v1.3, December 2026). Every operation in the deck has a playbook here, with the same name.
 
 > Status: validated with `ansible-playbook --syntax-check`, `ansible-lint` (production profile), the `oracle.oci` 5.5.0 module documentation and the OCI CLI 3.97.1 help. Test every playbook in a non-production VM Cluster before you use it in production.
 
@@ -21,30 +21,54 @@ This repository is the companion of the workshop deck *ExaDB-D Ansible Operation
 
 ---
 
+## Separation of duties: code, configuration, environments
+
+The same operating model as the [Multi-Cloud Control Plane](https://github.com/oracle-devrel/technology-engineering/tree/main/oci-and-db/foundation/operations-advisory/multi-cloud-operating-models/multi-cloud-control-plane): one person proposes a change, another person approves it, trusted automation runs it. No single person can change the code and production alone.
+
+| | Code | Configuration | Environments |
+|---|---|---|---|
+| **Who** | IaC developers | Cloud operators (the DBAs) | |
+| **Where** | **this repository** | `nonprod-<name>` and `prod-<name>` repositories | `nonprod`: dev, test, uat · `prod`: its own repository |
+| **What** | master playbooks, common tasks, Execution Environment, pinned versions | one file per ExaDB-D (OCIDs, secret OCIDs, inputs), the inventory of each environment | own reviewers per environment; production has its own runner, OCI identity and secrets |
+| **Never** | OCIDs or passwords in the code; changes to an environment's configuration | changes to the code; approving their own change | the same identity for production and non-production |
+
+- Every configuration change is a **merge request**: the pipeline runs the precheck, another person approves, and the pipeline runs the change after the merge.
+- The configuration repositories run a **pinned, released tag** of this repository. A new tag runs in non-production first, then in production.
+- [`config-examples/`](config-examples/) shows the content of the two configuration repositories. Copy it into your own repositories: it is not configuration for this repository.
+- Git controls (CODEOWNERS, protected `main`, reviews, no secrets in Git): see [Git Security](https://github.com/oracle-devrel/technology-engineering/tree/main/oci-and-db/foundation/operations-advisory/multi-cloud-operating-models/operational-security/git-security). The Multi-Cloud Control Plane is a full reference implementation (pipelines, approvals, runners).
+
+---
+
 ## The pattern: master playbooks + common tasks
 
 ```
-.
-├── ansible.cfg                  # inventory, SSH user, YAML output
-├── requirements.txt             # ansible-core, OCI SDK, OCI CLI (pinned)
-├── requirements.yml             # oracle.oci collection (pinned)
-├── execution-environment.yml    # ansible-builder v3 (same pins)
-├── inventory/
-│   └── dbhosts.oci.yml          # dynamic inventory: the VMs of your VM Clusters
-├── resources/
-│   └── exadb-a.yml              # the variables of ONE ExaDB-D (OCIDs, secret OCIDs, target VM)
-└── playbooks/
-    ├── <operation>.yml          # MASTER playbooks: one per operation (createOHCDB, scaleVMC, ...)
-    └── common/
-        └── <action>.yml         # COMMON tasks: reusable actions (oci_cli, create_db_home, wait_operation, ...)
+oci-ansible-operations/               # CODE repository (this one)
+├── ansible.cfg                       # SSH user and output only – no inventory, no environment values
+├── requirements.txt / .yml           # ansible-core, OCI SDK, OCI CLI, oracle.oci (pinned)
+├── execution-environment.yml         # ansible-builder v3 (same pins)
+├── playbooks/
+│   ├── <operation>.yml               # MASTER playbooks: one per operation (createOHCDB, scaleVMC, ...)
+│   └── common/<action>.yml           # COMMON tasks: reusable actions (oci_cli, create_db_home, wait_operation, ...)
+└── config-examples/                  # what goes in the CONFIGURATION repositories (not used from here)
+    ├── nonprod-exadb/                #   dev, test (and uat)
+    │   ├── .github/CODEOWNERS.example
+    │   ├── dev/eu-frankfurt-1/       #   <environment>/<OCI region>/
+    │   │   ├── dbhosts.oci.yml       #     inventory of the dev VM Clusters
+    │   │   └── exadb-a.yml           #     one file per ExaDB-D
+    │   └── test/eu-frankfurt-1/
+    └── prod-exadb/                   #   production, in its own repository
+        ├── .github/CODEOWNERS.example
+        └── prod/eu-frankfurt-1/
 ```
 
 - **Master playbook = one operation.** It checks the inputs, then calls common tasks in order (`Step 1`, `Step 2`, ...). It has no module calls of its own.
 - **Common task = one reusable action.** Many operations use it: `common/create_db_home.yml` is used by `createOH.yml` and `createOHCDB.yml`; `common/oci_cli.yml` by every operation that needs the OCI CLI.
-- **Resource file = one target.** The same playbook runs on any ExaDB-D: pass the file with `-e @resources/<exadb>.yml`.
+- **Configuration folder = one environment and region.** The same playbook runs on any ExaDB-D: pass the inventory and the configuration file of that folder.
 
 ```bash
-ansible-playbook playbooks/<operation>.yml -e @resources/exadb-a.yml [-e key=value ...]
+# from the code repository; CFG = one folder of a configuration repository
+CFG=../nonprod-exadb/dev/eu-frankfurt-1
+ansible-playbook playbooks/<operation>.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml [-e key=value ...]
 ```
 
 ---
@@ -72,12 +96,12 @@ Or build an execution environment:
 ```bash
 ansible-builder build --tag oci-ee:1.0
 ansible-navigator run playbooks/getFacts.yml --mode stdout \
-  --execution-environment-image oci-ee:1.0 -e @resources/exadb-a.yml
+  --execution-environment-image oci-ee:1.0 -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 ```
 
 ### OCI identity and access
 
-When the multicloud link is created, OCI gets groups and policies for Oracle AI Database@Google Cloud, for example `odbg-db-family-administrators`, `odbg-exa-cdb-administrators` and `odbg-exa-pdb-administrators`. Put the automation user in the group that matches the operations it runs, or ask your OCI administrator for a least-privilege policy. To read secrets, the user also needs access to the OCI Vault secrets.
+When the multicloud link is created, OCI gets groups and policies for Oracle AI Database@Google Cloud, for example `odbg-db-family-administrators`, `odbg-exa-cdb-administrators` and `odbg-exa-pdb-administrators`. Give each pipeline runner its own OCI identity, in the group that matches the operations it runs, or ask your OCI administrator for a least-privilege policy. Production and non-production never share an identity. To read secrets, the identity also needs access to the OCI Vault secrets of its environment.
 
 ### Find the OCIDs
 
@@ -86,52 +110,53 @@ gcloud oracle-database cloud-vm-clusters describe <cluster> --location=<region> 
   --format='value(properties.ocid)'
 ```
 
-Then `playbooks/getFacts.yml` lists the VMs, and `ansible-inventory --graph` shows their private IPs (for `target_node`).
+Then `playbooks/getFacts.yml` lists the VMs, and `ansible-inventory -i $CFG/dbhosts.oci.yml --graph` shows their private IPs (for `target_node`).
 
 ---
 
 ## First run
 
-1. Copy `resources/exadb-a.yml` and fill in the OCIDs of your ExaDB-D. Every value that still starts with `<` stops the playbook.
-2. Set the paired region and the compartment in `inventory/dbhosts.oci.yml`, and the SSH key in `ansible.cfg`.
-3. Start read-only:
+1. Create your configuration repositories from `config-examples/` (for example `nonprod-exadb` and `prod-exadb`), and fill in the OCIDs of each ExaDB-D. Every value that still starts with `<` stops the playbook.
+2. In each `dbhosts.oci.yml`, set the paired OCI region and the compartment of that environment. The runner of each environment sets its SSH key (`ANSIBLE_PRIVATE_KEY_FILE`).
+3. Start read-only, in dev:
 
 ```bash
-ansible-playbook playbooks/getFacts.yml -e @resources/exadb-a.yml
-ansible-inventory --graph
+CFG=../nonprod-exadb/dev/eu-frankfurt-1
+ansible-playbook playbooks/getFacts.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
+ansible-inventory -i $CFG/dbhosts.oci.yml --graph
 ```
 
 ---
 
 ## Operations
 
-Slide numbers are from deck v1.2 (hidden slides included).
+Slide numbers are from deck v1.3 (hidden slides included).
 
 ### Provisioning
 
 | Operation | Master playbook | Tool | Slide |
 |---|---|---|---|
-| Read the VM Cluster and its VMs | `getFacts.yml` | oracle.oci | 29 |
-| Create a database software image | `createDBSWImage.yml` | oracle.oci · OCI CLI for N-1/N-2 | 33 |
-| Create a Database Home and a CDB | `createOHCDB.yml` | oracle.oci · OCI CLI for N-1/N-2 | 34 |
-| Create an empty Database Home | `createOH.yml` | oracle.oci · OCI CLI for N-1/N-2 | 35 |
-| Create a CDB in an existing home | `createCDB.yml` | oracle.oci | 36 |
-| Create a non-CDB (19c) | `createNonCDB.yml` | dbaascli | 37 |
-| Create a PDB | `createPDB.yml` | oracle.oci | 38 |
-| Add a standby database | `addStandby.yml` | OCI CLI (Data Guard group) · oracle.oci (association) | 39 |
-| Delete database resources | `deleteResources.yml` | oracle.oci | 40 |
+| Read the VM Cluster and its VMs | `getFacts.yml` | oracle.oci | 30 |
+| Create a database software image | `createDBSWImage.yml` | oracle.oci · OCI CLI for N-1/N-2 | 34 |
+| Create a Database Home and a CDB | `createOHCDB.yml` | oracle.oci · OCI CLI for N-1/N-2 | 35, 36 |
+| Create an empty Database Home | `createOH.yml` | oracle.oci · OCI CLI for N-1/N-2 | 37 |
+| Create a CDB in an existing home | `createCDB.yml` | oracle.oci | 38 |
+| Create a non-CDB (19c) | `createNonCDB.yml` | dbaascli | 39 |
+| Create a PDB | `createPDB.yml` | oracle.oci | 40 |
+| Add a standby database | `addStandby.yml` | OCI CLI (Data Guard group) · oracle.oci (association) | 41 |
+| Delete database resources | `deleteResources.yml` | oracle.oci | 42 |
 
 ### Change
 
 | Operation | Master playbook | Tool | Slide |
 |---|---|---|---|
-| Scale the VM Cluster | `scaleVMC.yml` | oracle.oci | 44 |
-| Restart a VM (graceful) | `restartDBNode.yml` | oracle.oci | 45 |
-| Force stop / force reset a VM | `forceDBNode.yml` | OCI CLI | 45 |
-| Stop and start a CDB | `restartCDB.yml` | dbaascli | 46 |
-| Stop and start a PDB | `restartPDB.yml` | oracle.oci | 47 |
-| Switchover, failover, reinstate | `dataGuardRoleChange.yml` | OCI CLI (group) · oracle.oci (association) | 48 |
-| Snapshot standby and back | `snapshotStandby.yml` | OCI CLI | 22, 48 |
+| Scale the VM Cluster | `scaleVMC.yml` | oracle.oci | 45 |
+| Restart a VM (graceful) | `restartDBNode.yml` | oracle.oci | 46 |
+| Force stop / force reset a VM | `forceDBNode.yml` | OCI CLI | 46 |
+| Stop and start a CDB | `restartCDB.yml` | dbaascli | 47 |
+| Stop and start a PDB | `restartPDB.yml` | oracle.oci | 48 |
+| Switchover, failover, reinstate | `dataGuardRoleChange.yml` | OCI CLI (group) · oracle.oci (association) | 49 |
+| Snapshot standby and back | `snapshotStandby.yml` | OCI CLI | 23, 31 |
 
 ### Maintenance
 
@@ -141,7 +166,7 @@ Slide numbers are from deck v1.2 (hidden slides included).
 | List guest OS / GI updates | `listVMCOSupdates.yml`, `listVMCGIupdates.yml` | oracle.oci | 53 |
 | Precheck / apply a guest OS or GI update | `patchVMCOSGI-precheck.yml`, `patchVMCOSGI-apply.yml` | oracle.oci | 53 |
 | Guest OS update with Exadata Live Update | `liveUpdateOS.yml` | OCI CLI | 53 |
-| In-place Database Home patch | `patchInPlaceCDB-precheck.yml`, `patchInPlaceCDB-apply.yml` | oracle.oci · OCI CLI for datapatch options and N-1/N-2 | 55–56 |
+| In-place Database Home patch | `patchInPlaceCDB-precheck.yml`, `patchInPlaceCDB-apply.yml` | oracle.oci · OCI CLI for datapatch options and N-1/N-2 | 55–57 |
 | Out-of-place update (move to a new home) | `patchOutOfPlaceCDB.yml` | oracle.oci | 55–56 |
 | Datapatch on its own | `runDatapatch.yml` | OCI CLI | 56 |
 
@@ -150,17 +175,17 @@ Slide numbers are from deck v1.2 (hidden slides included).
 | Common task | What it does | Slide |
 |---|---|---|
 | `check_vars.yml` | stops early when a required variable is missing or still a placeholder | |
-| `load_secrets.yml`, `get_secret.yml` | read passwords from OCI Vault (or use ansible-vault), never logged | 27 |
-| `oci_cli.yml` | runs one OCI CLI command, parses the JSON, keeps the work request id | 30 |
+| `load_secrets.yml`, `get_secret.yml` | read passwords from OCI Vault (or use ansible-vault), never logged | 28 |
+| `oci_cli.yml` | runs one OCI CLI command, parses the JSON, keeps the work request id | 31 |
 | `wait_operation.yml`, `wait_resource.yml` | wait for the work request (or the resource state) and fail on error | 54 |
-| `get_vm_cluster.yml`, `list_databases.yml` | read the VM Cluster and its VMs; list the databases of a home | 29 |
-| `create_db_sw_image.yml`, `create_db_home.yml`, `create_database.yml`, `create_pdb.yml` | provisioning actions | 33–38 |
-| `dg_association_create.yml`, `dg_association_action.yml` | Data Guard association model | 39, 48 |
-| `scale_vm_cluster.yml`, `db_node_action.yml`, `pdb_action.yml`, `dbaascli.yml` | change actions | 44–47 |
+| `get_vm_cluster.yml`, `list_databases.yml` | read the VM Cluster and its VMs; list the databases of a home | 30, 36 |
+| `create_db_sw_image.yml`, `create_db_home.yml`, `create_database.yml`, `create_pdb.yml` | provisioning actions | 34–40 |
+| `dg_association_create.yml`, `dg_association_action.yml` | Data Guard association model | 41, 49 |
+| `scale_vm_cluster.yml`, `db_node_action.yml`, `pdb_action.yml`, `dbaascli.yml` | change actions | 45–48 |
 | `list_vmc_updates.yml`, `vmc_update.yml`, `vmc_update_cli.yml` | VM Cluster updates (module and OCI CLI) | 53 |
-| `dbhome_patch.yml`, `dbhome_patch_cli.yml`, `move_database.yml`, `run_datapatch.yml` | database updates | 55–56 |
+| `dbhome_patch.yml`, `dbhome_patch_cli.yml`, `move_database.yml`, `run_datapatch.yml` | database updates | 55–57 |
 | `set_maintenance_window.yml`, `list_maintenance_runs.yml` | infrastructure maintenance | 52 |
-| `delete_db_resource.yml` | deletes one database resource | 40 |
+| `delete_db_resource.yml` | deletes one database resource | 42 |
 
 ---
 
@@ -191,10 +216,10 @@ Slide numbers are from deck v1.2 (hidden slides included).
 
 ## Secrets
 
-Passwords never go in `resources/` or in the repository. Two options (details in [docs/secrets.md](docs/secrets.md)):
+Passwords never go in Git in clear text, neither here nor in the configuration repositories. Two options (details in [docs/secrets.md](docs/secrets.md)):
 
-1. **OCI Vault (recommended):** set `admin_password_secret_ocid`, `tde_password_secret_ocid`, `pdb_admin_password_secret_ocid` in the resource file. The playbooks read them at runtime with `no_log`.
-2. **ansible-vault:** an encrypted `playbooks/group_vars/all/vault.yml`, with the vault password file only in your CI/CD runner.
+1. **OCI Vault (recommended):** set `admin_password_secret_ocid`, `tde_password_secret_ocid`, `pdb_admin_password_secret_ocid` in the configuration file. The playbooks read them at runtime with `no_log`.
+2. **ansible-vault:** an encrypted `group_vars/all/vault.yml` next to the inventory of the environment, with the vault password file only in the runner of that environment.
 
 With the OCI CLI, the password is on the command line: those tasks run with `no_log` too.
 
@@ -213,42 +238,22 @@ With the OCI CLI, the password is on the command line: those tasks run with `no_
 
 ---
 
-## Workshop demos
+## Examples in the deck
 
-The same commands as the demo slides. Add `-e @resources/exadb-a.yml` (your OCIDs) to every command. Each playbook header lists its other inputs (`-e key=value`).
+The deck shows two complete runs (slides 36 and 57), with example output:
 
 ```bash
-# Demo 1 – DB software image, Database Home + CDB, PDB, standby (slide 41)
-ansible-playbook playbooks/createDBSWImage.yml
-ansible-playbook playbooks/createOHCDB.yml
-ansible-playbook playbooks/createPDB.yml
-ansible-playbook playbooks/addStandby.yml
+# Create a Database Home and a CDB in dev (slide 36)
+CFG=../nonprod-exadb/dev/eu-frankfurt-1
+ansible-playbook playbooks/createOHCDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
+  -e db_home_display_name=dbhome-19-sales -e db_name=SALES -e pdb_name=SALESPDB1
 
-# Demo 2 – scale up and down, restart a VM, a CDB and a PDB (slide 49)
-ansible-playbook playbooks/scaleVMC.yml -e cpu_core_count=<n>
-ansible-playbook playbooks/restartDBNode.yml
-ansible-playbook playbooks/restartCDB.yml
-ansible-playbook playbooks/restartPDB.yml
-
-# Demo 3 – update prechecks (slide 57)
-ansible-playbook playbooks/listVMCOSupdates.yml
-ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e update_type=OS_UPDATE
-ansible-playbook playbooks/listVMCGIupdates.yml
-ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e update_type=GI_PATCH
-ansible-playbook playbooks/patchInPlaceCDB-precheck.yml
-ansible-playbook playbooks/patchOutOfPlaceCDB.yml
+# Patch a Database Home, dev first (slide 57): merge request with the new image_ocid, then
+ansible-playbook playbooks/patchInPlaceCDB-precheck.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml   # before the merge
+ansible-playbook playbooks/patchInPlaceCDB-apply.yml    -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml   # after the merge
 ```
 
-After a create, the playbook shows the new OCIDs: put them in `resources/exadb-a.yml` for the next steps.
-
----
-
-## GitOps: one common repository, one resource repository per target
-
-The same structure splits well when more teams use it:
-
-- **Common repository** (platform team): `playbooks/`, `ansible.cfg`, `requirements*`, `execution-environment.yml`. Versioned with tags.
-- **Resource repositories** (one per ExaDB-D or per environment): `resources/<exadb>.yml` and the encrypted `group_vars`. An operator changes a value with a merge request; the pipeline runs the master playbook of the tagged common repository with `-e @resources/<exadb>.yml`.
+After a create, the playbook shows the new OCIDs: add them to the configuration file with a merge request.
 
 ---
 

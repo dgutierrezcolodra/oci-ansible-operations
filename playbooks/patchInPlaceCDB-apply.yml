@@ -5,7 +5,7 @@
 # Run patchInPlaceCDB-precheck.yml first. With Data Guard and Standby-First certified patches:
 # patch the standby first, then the primary.
 # Usage:
-#   ansible-playbook playbooks/patchInPlaceCDB-apply.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/patchInPlaceCDB-apply.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     [-e skip_datapatch=true] [-e skip_closed_pdbs=true] [-e older_release=true]
 - name: Apply an in-place Database Home patch
   hosts: localhost

@@ -3,7 +3,7 @@
 # Inputs:  compartment_ocid, image_display_name, image_db_version (for example 19.0.0.0),
 #          image_patch_set (Release Update, for example 19.29.0.0), image_one_off_patches (optional list)
 #          older_release – true for N-1 or N-2 (October 2026: needs an acknowledgment, OCI CLI only)
-# Output:  created_image_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+# Output:  created_image_ocid (a new name: a set_fact never wins over -e @<configuration file>)
 - name: Create the image (latest Release Update) with oracle.oci
   when: not (older_release | default(false) | bool)
   block:

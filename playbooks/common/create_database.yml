@@ -3,7 +3,7 @@
 # An existing home is not restricted by the release selection rule, even with an older release.
 # Inputs:  db_home_ocid, db_name, pdb_name, admin_password, tde_password,
 #          character_set, ncharacter_set, db_workload
-# Output:  created_cdb_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+# Output:  created_cdb_ocid (a new name: a set_fact never wins over -e @<configuration file>)
 - name: Create the CDB (oracle.oci.oci_database_database)
   oracle.oci.oci_database_database:
     db_home_id: "{{ db_home_ocid }}"

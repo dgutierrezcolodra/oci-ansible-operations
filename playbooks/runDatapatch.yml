@@ -3,7 +3,7 @@
 # Use it after a patch with skip_datapatch=true. A standby gets the changes through redo.
 # Tool: OCI CLI (oci db database run-data-patch) – not in the collection.
 # Usage:
-#   ansible-playbook playbooks/runDatapatch.yml -e @resources/exadb-a.yml [-e apply=false]
+#   ansible-playbook playbooks/runDatapatch.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml [-e apply=false]
 - name: Run datapatch on its own
   hosts: localhost
   connection: local

@@ -3,7 +3,7 @@
 # PDB names must be unique in the VM Cluster. Oracle recommends a PDB backup right after you create it.
 # No force_create: if the PDB exists, nothing changes (idempotent).
 # Inputs:  cdb_ocid, new_pdb_name, pdb_admin_password, tde_password, pdb_backup (default true)
-# Output:  created_pdb_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+# Output:  created_pdb_ocid (a new name: a set_fact never wins over -e @<configuration file>)
 - name: Create the PDB (oracle.oci.oci_database_pluggable_database)
   oracle.oci.oci_database_pluggable_database:
     container_database_id: "{{ cdb_ocid }}"

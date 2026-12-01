@@ -2,7 +2,7 @@
 # execution-environment.yml (ansible-builder v3)
 #   ansible-builder build --tag oci-ee:1.0
 #   ansible-navigator run playbooks/getFacts.yml --mode stdout \
-#     --execution-environment-image oci-ee:1.0 -e @resources/exadb-a.yml
+#     --execution-environment-image oci-ee:1.0 -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 version: 3
 images:
   base_image:

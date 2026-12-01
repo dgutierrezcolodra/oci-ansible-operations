@@ -2,8 +2,8 @@
 # forceDBNode.yml – force stop or force reboot a VM that doesn't answer (June 2026).
 # Tool: OCI CLI (oci db node force-stop | force-reset) – not in the collection.
 # Usage:
-#   ansible-playbook playbooks/forceDBNode.yml -e @resources/exadb-a.yml -e force_action=force-reset
-#   ansible-playbook playbooks/forceDBNode.yml -e @resources/exadb-a.yml -e force_action=force-stop
+#   ansible-playbook playbooks/forceDBNode.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e force_action=force-reset
+#   ansible-playbook playbooks/forceDBNode.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e force_action=force-stop
 - name: Force action on a VM
   hosts: localhost
   connection: local

@@ -2,8 +2,8 @@
 # snapshotStandby.yml – open the standby for tests (snapshot standby), then back to physical standby.
 # Data Guard group feature (October 2025): OCI CLI – not in the collection.
 # Usage:
-#   ansible-playbook playbooks/snapshotStandby.yml -e @resources/exadb-a.yml -e conversion=SNAPSHOT [-e snapshot_days=7]
-#   ansible-playbook playbooks/snapshotStandby.yml -e @resources/exadb-a.yml -e conversion=PHYSICAL
+#   ansible-playbook playbooks/snapshotStandby.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e conversion=SNAPSHOT [-e snapshot_days=7]
+#   ansible-playbook playbooks/snapshotStandby.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e conversion=PHYSICAL
 - name: Convert the standby (snapshot or physical)
   hosts: localhost
   connection: local

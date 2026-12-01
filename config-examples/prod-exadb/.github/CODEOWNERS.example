@@ -1,0 +1,4 @@
+# CODEOWNERS for the production configuration repository (example).
+# Rename to .github/CODEOWNERS, set your GitHub team, and protect main (pull request + 1 approval).
+# Production has its own repository, reviewers, runner and OCI identity.
+*        @__ORG__/__PROD_DBA_APPROVERS__

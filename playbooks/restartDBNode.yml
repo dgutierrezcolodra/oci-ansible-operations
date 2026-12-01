@@ -4,7 +4,7 @@
 # Since June 2026: a VM that doesn't answer 30 minutes after a Reboot or a Stop gets a force action
 # automatically. Manual force actions: forceDBNode.yml. Power actions need DB_NODE_POWER_ACTIONS.
 # Usage:
-#   ansible-playbook playbooks/restartDBNode.yml -e @resources/exadb-a.yml
+#   ansible-playbook playbooks/restartDBNode.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 - name: Restart a VM of the VM Cluster
   hosts: localhost
   connection: local

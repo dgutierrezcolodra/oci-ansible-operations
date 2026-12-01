@@ -4,7 +4,7 @@
 # Modes: ONLINE_HIGHCVSS (CVSS 7-10, VMs online) · ONLINE_ALLCVSS (CVSS 1-10) · ONLINE_ALL_UPDATES
 #        PENDING_UPDATES (the updates that need a reboot, rolling) · FULL_UPDATE (rolling reboot)
 # Usage:
-#   ansible-playbook playbooks/liveUpdateOS.yml -e @resources/exadb-a.yml -e update_ocid=<OS update ocid> \
+#   ansible-playbook playbooks/liveUpdateOS.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e update_ocid=<OS update ocid> \
 #     [-e update_mode=ONLINE_ALLCVSS] [-e older_release=true] [-e apply=false  (precheck only)]
 - name: Guest OS update with Exadata Live Update
   hosts: localhost

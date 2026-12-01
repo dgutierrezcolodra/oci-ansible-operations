@@ -2,7 +2,7 @@
 # listVMCOSupdates.yml – list the guest OS (Exadata image) updates of the VM Cluster. Read-only.
 # Tool: oracle.oci
 # Usage:
-#   ansible-playbook playbooks/listVMCOSupdates.yml -e @resources/exadb-a.yml
+#   ansible-playbook playbooks/listVMCOSupdates.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 - name: List the guest OS updates
   hosts: localhost
   connection: local

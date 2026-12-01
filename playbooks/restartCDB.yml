@@ -3,7 +3,7 @@
 # The OCI API has no start or stop action for a CDB: the collection and the OCI CLI can't do it.
 # Tool: dbaascli on ONE VM of the VM Cluster (SSH as opc, become root).
 # Usage:
-#   ansible-playbook playbooks/restartCDB.yml -e @resources/exadb-a.yml -e db_name=SALES
+#   ansible-playbook playbooks/restartCDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e db_name=SALES
 #   (target_node = private IP of a VM of this VM Cluster, from: ansible-inventory --graph)
 - name: Check the inputs on the control node
   hosts: localhost

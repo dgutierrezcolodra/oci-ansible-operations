@@ -5,7 +5,7 @@
 # Recommended: standby on another Exadata Infrastructure. Google Cloud KMS keys: the Identity Connector
 # must be on; cross-region: replicate the key ring first.
 # Usage:
-#   ansible-playbook playbooks/addStandby.yml -e @resources/exadb-a.yml [-e dg_model=association]
+#   ansible-playbook playbooks/addStandby.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml [-e dg_model=association]
 #   Valid pairs: MAXIMUM_PERFORMANCE + ASYNC, MAXIMUM_AVAILABILITY + SYNC
 - name: Add a standby database
   hosts: localhost

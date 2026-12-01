@@ -3,7 +3,7 @@
 # Tool: oracle.oci. Get the update OCID with listVMCOSupdates.yml or listVMCGIupdates.yml.
 # Order: VM Cluster (OS, GI) first, then Database Homes and databases.
 # Usage:
-#   ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/patchVMCOSGI-precheck.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e update_ocid=<ocid> -e update_type=GI_PATCH      (or OS_UPDATE)
 - name: Precheck a VM Cluster update (guest OS or GI)
   hosts: localhost

@@ -6,6 +6,6 @@
     that:
       - lookup('ansible.builtin.vars', item, default='') | string | length > 0
       - not (lookup('ansible.builtin.vars', item, default='') | string).startswith('<')
-    fail_msg: "Set {{ item }} in resources/<target>.yml or with -e {{ item }}=..."
+    fail_msg: "Set {{ item }} in the configuration file (-e @$CFG/<exadb>.yml) or with -e {{ item }}=..."
     quiet: true
   loop: "{{ required_vars }}"

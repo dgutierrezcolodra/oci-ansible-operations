@@ -11,7 +11,7 @@
 #   dg_model=association (oracle.oci):
 #     switchover -> primary_db_ocid · failover -> standby_db_ocid · reinstate -> reinstate_db_ocid
 # Usage:
-#   ansible-playbook playbooks/dataGuardRoleChange.yml -e @resources/exadb-a.yml -e dg_action=switchover
+#   ansible-playbook playbooks/dataGuardRoleChange.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e dg_action=switchover
 - name: Data Guard role change
   hosts: localhost
   connection: local

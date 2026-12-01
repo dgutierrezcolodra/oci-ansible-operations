@@ -3,7 +3,7 @@
 # Tool: oracle.oci (latest Release Update). For an older release: createOH.yml with older_release=true,
 # then createCDB.yml in that home.
 # Usage:
-#   ansible-playbook playbooks/createOHCDB.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/createOHCDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e db_home_display_name=dbhome-19-ru -e db_name=SALES -e pdb_name=SALESPDB1
 - name: Create a Database Home and its first CDB
   hosts: localhost
@@ -33,9 +33,9 @@
 
     - name: Show the Database Home OCID
       ansible.builtin.debug:
-        msg: "db_home_ocid: {{ created_db_home_ocid }}  (put it in resources/<exadb>.yml)"
+        msg: "db_home_ocid: {{ created_db_home_ocid }}  (put it in your configuration file)"
 
-    - name: Step 3 – show the new CDB (put its OCID in resources/<exadb>.yml as cdb_ocid)
+    - name: Step 3 – show the new CDB (put its OCID in your configuration file as cdb_ocid)
       ansible.builtin.include_tasks: common/list_databases.yml
       vars:
         list_db_home_ocid: "{{ created_db_home_ocid }}"

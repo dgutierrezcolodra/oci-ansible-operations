@@ -5,7 +5,7 @@
 # Online OS update (Exadata Live Update): liveUpdateOS.yml (OCI CLI).
 # Older release (N-1, N-2): not in the collection, use the OCI CLI with --is-older-version-acknowledged true.
 # Usage:
-#   ansible-playbook playbooks/patchVMCOSGI-apply.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/patchVMCOSGI-apply.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e update_ocid=<ocid> -e update_type=GI_PATCH      (or OS_UPDATE)
 - name: Apply a VM Cluster update (guest OS or GI), rolling
   hosts: localhost

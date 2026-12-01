@@ -1,8 +1,15 @@
 # Changelog
 
-## 2.0.1 – December 2026
+## 2.1.0 – December 2026
 
-- README aligned with the workshop deck v1.2: same demo commands as the demo slides.
+Aligned with the workshop deck v1.3: separation of duties, as in the Multi-Cloud Control Plane.
+
+- **Code and configuration apart:** this repository has only code. `resources/` and `inventory/` moved to `config-examples/`, which shows the two configuration repositories: `nonprod-exadb` (dev, test) and `prod-exadb`. Each folder is `<environment>/<OCI region>/` with its inventory and one file per ExaDB-D.
+- **Run:** `ansible-playbook playbooks/<operation>.yml -i $CFG/dbhosts.oci.yml -e @$CFG/<exadb>.yml`, where `CFG` is one folder of a configuration repository.
+- `ansible.cfg` no longer sets the inventory or the SSH key: both come from the environment (`-i`, `ANSIBLE_PRIVATE_KEY_FILE`).
+- ansible-vault files live next to the inventory of each environment (`group_vars/all/vault.yml`).
+- CODEOWNERS examples with reviewers per environment.
+- README: new separation-of-duties section; slide numbers for deck v1.3.
 
 ## 2.0.0 – December 2026
 

@@ -6,7 +6,7 @@
 # On Google Cloud: one owner per field. In the Google stack, ignore what changes in OCI
 # (see docs/one-owner-per-field.md).
 # Usage:
-#   ansible-playbook playbooks/scaleVMC.yml -e @resources/exadb-a.yml -e cpu_core_count=<n>
+#   ansible-playbook playbooks/scaleVMC.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml -e cpu_core_count=<n>
 #   [-e memory_size_in_gbs=<n>]   (rolling reboot)
 - name: Scale the VM Cluster
   hosts: localhost

@@ -4,7 +4,7 @@
 # by the release selection rule.
 # Tool: oracle.oci. Create the target home first (createOH.yml, for example from a custom image).
 # Usage:
-#   ansible-playbook playbooks/patchOutOfPlaceCDB.yml -e @resources/exadb-a.yml
+#   ansible-playbook playbooks/patchOutOfPlaceCDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 - name: Move a database to a new Database Home
   hosts: localhost
   connection: local

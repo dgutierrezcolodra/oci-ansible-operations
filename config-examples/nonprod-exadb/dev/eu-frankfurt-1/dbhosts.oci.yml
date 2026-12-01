@@ -1,0 +1,16 @@
+# nonprod-exadb/dev/eu-frankfurt-1/dbhosts.oci.yml – dynamic inventory of the VMs of the dev VM Clusters.
+# CONFIGURATION: one inventory per environment and region. The file name must end in .oci.yml.
+#   ansible-inventory -i $CFG/dbhosts.oci.yml --graph
+#   ansible db_hosts -i $CFG/dbhosts.oci.yml -m ansible.builtin.ping
+# The runner of dev uses its own OCI identity: non-production and production never share it.
+plugin: oracle.oci.oci
+config_file: ~/.oci/config
+config_profile: DEFAULT
+regions:
+  - eu-frankfurt-1              # paired OCI region (example: Google Cloud europe-west3, Frankfurt)
+compartments:
+  - compartment_ocid: <child compartment of the dev Google Cloud project, under MulticloudLink_ODBG_...>
+    fetch_hosts_from_subcompartments: false
+fetch_compute_hosts: false
+fetch_db_hosts: true            # the VMs of your VM Clusters
+hostname_format: private_ip     # the VMs have no public IP

@@ -3,7 +3,7 @@
 # The non-CDB architecture is desupported from Oracle Database 21c.
 # Tool: dbaascli on one VM (SSH as opc, become root). Passwords: read on the control node, sent with stdin.
 # Usage:
-#   ansible-playbook playbooks/createNonCDB.yml -e @resources/exadb-a.yml \
+#   ansible-playbook playbooks/createNonCDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e db_name=NCDB19 -e oracle_home=/u02/app/oracle/product/19.0.0.0/dbhome_<n>
 - name: Read the passwords on the control node
   hosts: localhost

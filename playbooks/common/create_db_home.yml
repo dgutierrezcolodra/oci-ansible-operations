@@ -5,7 +5,7 @@
 #          for the CDB: db_name, pdb_name, admin_password, tde_password,
 #                       character_set (AL32UTF8), ncharacter_set (AL16UTF16), db_workload (OLTP)
 #          older_release – true for N-1 or N-2: empty home with the OCI CLI (October 2026 acknowledgment)
-# Output:  created_db_home_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+# Output:  created_db_home_ocid (a new name: a set_fact never wins over -e @<configuration file>)
 # On a VM Cluster the source is VM_CLUSTER_NEW (same form as the OD@GCP OCI Terraform example).
 - name: Use the custom image or the database version
   ansible.builtin.set_fact:

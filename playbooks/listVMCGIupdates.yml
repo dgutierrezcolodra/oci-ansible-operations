@@ -2,7 +2,7 @@
 # listVMCGIupdates.yml – list the Grid Infrastructure updates of the VM Cluster. Read-only.
 # Tool: oracle.oci
 # Usage:
-#   ansible-playbook playbooks/listVMCGIupdates.yml -e @resources/exadb-a.yml
+#   ansible-playbook playbooks/listVMCGIupdates.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
 #   (GI upgrades: -e gi_update_type=GI_UPGRADE)
 - name: List the Grid Infrastructure updates
   hosts: localhost

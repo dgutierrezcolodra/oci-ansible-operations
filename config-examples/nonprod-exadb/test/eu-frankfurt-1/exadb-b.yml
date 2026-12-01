@@ -1,0 +1,43 @@
+---
+# nonprod-exadb/test/eu-frankfurt-1/exadb-b.yml – the configuration of ONE ExaDB-D in test.
+# CONFIGURATION, not code: it lives in the configuration repository nonprod-exadb, not in oci-ansible-operations.
+# Owner: the Cloud Operators (DBAs) of test. Change it with a merge request; the reviewer is not the author.
+# Run an operation from the code repository (pinned tag), with the files of THIS folder:
+#   CFG=<path to nonprod-exadb>/test/eu-frankfurt-1
+#   ansible-playbook playbooks/<operation>.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-b.yml
+#
+# OCIDs are identifiers, not secrets. Passwords never go here: use OCI Vault (*_secret_ocid)
+# or an ansible-vault file next to the inventory (group_vars/all/vault.yml, see docs/secrets.md).
+
+# --- OCI side of the OD@GCP resources (Manage in OCI) --------------------------------------
+compartment_ocid: "<child compartment under MulticloudLink_ODBG_...>"
+exa_ocid: "<ocid1.cloudexadatainfrastructure...>"     # Exadata Infrastructure
+vmc_ocid: "<ocid1.cloudvmcluster...>"                 # VM Cluster
+# From Google Cloud:
+#   gcloud oracle-database cloud-vm-clusters describe <cluster> --location=<region> \
+#     --format='value(properties.ocid)'
+
+# --- Database layer (fill in what the operation needs) --------------------------------------
+image_ocid: "<ocid1.databasesoftwareimage...>"
+db_home_ocid: "<ocid1.dbhome...>"
+new_db_home_ocid: "<ocid1.dbhome...>"                 # target home of an out-of-place update
+cdb_ocid: "<ocid1.database...>"
+pdb_ocid: "<ocid1.pluggabledatabase...>"
+db_node_ocid: "<ocid1.dbnode...>"
+
+# --- Data Guard -----------------------------------------------------------------------------
+primary_db_ocid: "<ocid1.database...>"
+standby_db_ocid: "<ocid1.database...>"
+standby_vmc_ocid: "<ocid1.cloudvmcluster...>"
+standby_home_ocid: "<ocid1.dbhome...>"
+dga_ocid: "<ocid1.dataguardassociation...>"           # association model only
+reinstate_db_ocid: "<ocid1.database...>"              # reinstate: the old primary (disabled standby)
+
+# --- Secrets in OCI Vault (recommended) ------------------------------------------------------
+admin_password_secret_ocid: "<ocid1.vaultsecret...>"
+tde_password_secret_ocid: "<ocid1.vaultsecret...>"
+pdb_admin_password_secret_ocid: "<ocid1.vaultsecret...>"
+
+# --- SSH tasks (dbaascli) -------------------------------------------------------------------
+# Private IP of one VM of THIS VM Cluster (see: ansible-inventory --graph).
+target_node: "<private IP of a VM of the VM Cluster>"
