@@ -2,7 +2,7 @@
 
 Day 2 operations for **Exadata Database Service on Dedicated Infrastructure (ExaDB-D) on Oracle AI Database@Google Cloud**, with Ansible.
 
-This repository is the companion of the workshop deck *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (v1.1, December 2026). Every operation in the deck has a playbook here, with the same name.
+This repository is the companion of the workshop deck *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (v1.2, December 2026). Every operation in the deck has a playbook here, with the same name.
 
 > Status: validated with `ansible-playbook --syntax-check`, `ansible-lint` (production profile), the `oracle.oci` 5.5.0 module documentation and the OCI CLI 3.97.1 help. Test every playbook in a non-production VM Cluster before you use it in production.
 
@@ -105,7 +105,7 @@ ansible-inventory --graph
 
 ## Operations
 
-Slide numbers are from deck v1.1 (hidden slides included).
+Slide numbers are from deck v1.2 (hidden slides included).
 
 ### Provisioning
 
@@ -215,28 +215,31 @@ With the OCI CLI, the password is on the command line: those tasks run with `no_
 
 ## Workshop demos
 
-```bash
-# Demo 1 – create a DB software image, a Database Home + CDB, a PDB (slide 41)
-ansible-playbook playbooks/createDBSWImage.yml -e @resources/exadb-a.yml \
-  -e image_display_name=db-19-ru -e image_db_version=19.0.0.0 -e image_patch_set=<Release Update version>
-#   -> put the new image OCID in resources/exadb-a.yml (image_ocid)
-ansible-playbook playbooks/createOHCDB.yml     -e @resources/exadb-a.yml \
-  -e db_home_display_name=dbhome-19-ru -e db_name=SALES -e pdb_name=SALESPDB1
-#   -> put the new OCIDs in resources/exadb-a.yml (db_home_ocid and cdb_ocid, shown at the end)
-ansible-playbook playbooks/createPDB.yml       -e @resources/exadb-a.yml -e new_pdb_name=SALESPDB2
+The same commands as the demo slides. Add `-e @resources/exadb-a.yml` (your OCIDs) to every command. Each playbook header lists its other inputs (`-e key=value`).
 
-# Demo 2 – scale and restart (slide 49)
-ansible-playbook playbooks/scaleVMC.yml      -e @resources/exadb-a.yml -e cpu_core_count=8
-ansible-playbook playbooks/restartDBNode.yml -e @resources/exadb-a.yml
-ansible-playbook playbooks/restartPDB.yml    -e @resources/exadb-a.yml
+```bash
+# Demo 1 – DB software image, Database Home + CDB, PDB, standby (slide 41)
+ansible-playbook playbooks/createDBSWImage.yml
+ansible-playbook playbooks/createOHCDB.yml
+ansible-playbook playbooks/createPDB.yml
+ansible-playbook playbooks/addStandby.yml
+
+# Demo 2 – scale up and down, restart a VM, a CDB and a PDB (slide 49)
+ansible-playbook playbooks/scaleVMC.yml -e cpu_core_count=<n>
+ansible-playbook playbooks/restartDBNode.yml
+ansible-playbook playbooks/restartCDB.yml
+ansible-playbook playbooks/restartPDB.yml
 
 # Demo 3 – update prechecks (slide 57)
-ansible-playbook playbooks/listVMCGIupdates.yml         -e @resources/exadb-a.yml
-ansible-playbook playbooks/patchVMCOSGI-precheck.yml    -e @resources/exadb-a.yml -e update_type=GI_PATCH -e update_ocid=<from the list>
-ansible-playbook playbooks/patchInPlaceCDB-precheck.yml -e @resources/exadb-a.yml
+ansible-playbook playbooks/listVMCOSupdates.yml
+ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e update_type=OS_UPDATE
+ansible-playbook playbooks/listVMCGIupdates.yml
+ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e update_type=GI_PATCH
+ansible-playbook playbooks/patchInPlaceCDB-precheck.yml
+ansible-playbook playbooks/patchOutOfPlaceCDB.yml
 ```
 
-Each master playbook shows its own inputs in its header.
+After a create, the playbook shows the new OCIDs: put them in `resources/exadb-a.yml` for the next steps.
 
 ---
 

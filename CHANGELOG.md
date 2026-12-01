@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 – December 2026
+
+- README aligned with the workshop deck v1.2: same demo commands as the demo slides.
+
 ## 2.0.0 – December 2026
 
 Rebuilt to match the workshop deck v1.1 (December 2026).
