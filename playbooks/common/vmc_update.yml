@@ -1,0 +1,45 @@
+---
+# common/vmc_update.yml – precheck or apply one guest OS or GI update on the VM Cluster (oracle.oci).
+# Inputs:  vmc_ocid, update_ocid
+#          update_action – PRECHECK | ROLLING_APPLY | NON_ROLLING_APPLY | ROLLBACK
+#          history_type  – OS_UPDATE | GI_PATCH (for the report)
+#          vmc_wait_timeout – seconds (default 14400 = 4 hours)
+# GI and OS updates can run for hours: wait long enough, handle errors, report the result.
+- name: "VM Cluster update: {{ update_action }}"
+  block:
+    - name: "VM Cluster update (oracle.oci.oci_database_cloud_vm_cluster): {{ update_action }}"
+      oracle.oci.oci_database_cloud_vm_cluster:
+        cloud_vm_cluster_id: "{{ vmc_ocid }}"
+        update_details:
+          update_id: "{{ update_ocid }}"
+          update_action: "{{ update_action }}"
+        wait_timeout: "{{ vmc_wait_timeout | default(14400) }}"
+      register: vmc_update_result
+
+  rescue:
+    - name: Read the VM Cluster state
+      oracle.oci.oci_database_cloud_vm_cluster_facts:
+        cloud_vm_cluster_id: "{{ vmc_ocid }}"
+      register: vmc_state
+
+    - name: Stop with a clear message
+      ansible.builtin.fail:
+        msg: >-
+          {{ update_action }} failed. VM Cluster state:
+          {{ vmc_state.cloud_vm_clusters[0].lifecycle_state }}
+          ({{ vmc_state.cloud_vm_clusters[0].lifecycle_details | default('') }}).
+          Check the work request in the OCI Console.
+
+  always:
+    - name: Read the update history
+      oracle.oci.oci_database_update_history_entry_facts:
+        cloud_vm_cluster_id: "{{ vmc_ocid }}"
+        update_type: "{{ history_type }}"
+      register: vmc_update_history
+
+    - name: Show the last entries of the update history
+      ansible.builtin.debug:
+        msg: "{{ item.time_started | default('') }}  {{ item.update_action | default('') }}  {{ item.lifecycle_state }}"
+      loop: "{{ (vmc_update_history.update_history_entries | default([]))[-3:] }}"
+      loop_control:
+        label: "{{ item.id }}"

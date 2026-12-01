@@ -1,0 +1,38 @@
+---
+# createNonCDB.yml – create a 19c non-CDB with dbaascli. Not in the OCI API (Console and API create only CDBs).
+# The non-CDB architecture is desupported from Oracle Database 21c.
+# Tool: dbaascli on one VM (SSH as opc, become root). Passwords: read on the control node, sent with stdin.
+# Usage:
+#   ansible-playbook playbooks/createNonCDB.yml -e @resources/exadb-a.yml \
+#     -e db_name=NCDB19 -e oracle_home=/u02/app/oracle/product/19.0.0.0/dbhome_<n>
+- name: Read the passwords on the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [target_node, db_name, oracle_home]
+
+    - name: Step 1 – read the passwords (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [admin_password, tde_password]
+
+- name: Create the non-CDB on one VM
+  hosts: "{{ target_node | default('target_node_not_set') }}"
+  gather_facts: false
+  tasks:
+    - name: Step 2 – dbaascli database create --createAsCDB false
+      ansible.builtin.include_tasks: common/dbaascli.yml
+      vars:
+        dbaascli_args: [database, create, --dbName, "{{ db_name }}",
+                        --oracleHome, "{{ oracle_home }}", --createAsCDB, "false"]
+        dbaascli_stdin: |
+          {{ hostvars['localhost'].admin_password }}
+          {{ hostvars['localhost'].admin_password }}
+          {{ hostvars['localhost'].tde_password }}
+          {{ hostvars['localhost'].tde_password }}
+        dbaascli_secret: true
+        dbaascli_async: 7200

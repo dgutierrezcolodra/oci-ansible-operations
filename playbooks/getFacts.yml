@@ -1,0 +1,25 @@
+---
+# getFacts.yml – read the VM Cluster and its VMs. Read-only: start here.
+# Tool: oracle.oci (facts modules)
+# Usage:
+#   ansible-playbook playbooks/getFacts.yml -e @resources/exadb-a.yml
+- name: Read the VM Cluster and its VMs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [compartment_ocid, vmc_ocid]
+
+    - name: Step 1 – read the VM Cluster and its VMs
+      ansible.builtin.include_tasks: common/get_vm_cluster.yml
+
+    - name: Show what you need
+      ansible.builtin.debug:
+        msg:
+          - "VM Cluster: {{ vmc.cloud_vm_clusters[0].display_name }} ({{ vmc.cloud_vm_clusters[0].lifecycle_state }})"
+          - "CPU count:  {{ vmc.cloud_vm_clusters[0].cpu_core_count }}"
+          - "GI version: {{ vmc.cloud_vm_clusters[0].gi_version | default('') }}"
+          - "VMs:        {{ nodes.db_nodes | map(attribute='hostname') | list }}"

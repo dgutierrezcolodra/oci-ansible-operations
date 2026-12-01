@@ -1,0 +1,85 @@
+---
+# dataGuardRoleChange.yml – switchover, failover or reinstate.
+# Switchover: no data loss. Failover: possible data loss (it depends on the protection mode).
+# Check the Data Guard health before and after.
+#
+# Which database each action runs on:
+#   dg_model=group (default, OCI CLI):
+#     switchover, failover -> standby_db_ocid
+#     reinstate            -> reinstate_db_ocid (the disabled standby = old primary),
+#                             with --source-database-id primary_db_ocid (the current primary)
+#   dg_model=association (oracle.oci):
+#     switchover -> primary_db_ocid · failover -> standby_db_ocid · reinstate -> reinstate_db_ocid
+# Usage:
+#   ansible-playbook playbooks/dataGuardRoleChange.yml -e @resources/exadb-a.yml -e dg_action=switchover
+- name: Data Guard role change
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    dg_model: group
+    group_command:
+      switchover: switch-over-data-guard
+      failover: failover-data-guard
+      reinstate: reinstate-data-guard
+    # database that receives the action, per model
+    group_target:
+      switchover: "{{ standby_db_ocid | default('') }}"
+      failover: "{{ standby_db_ocid | default('') }}"
+      reinstate: "{{ reinstate_db_ocid | default('') }}"
+    association_target:
+      switchover: "{{ primary_db_ocid | default('') }}"
+      failover: "{{ standby_db_ocid | default('') }}"
+      reinstate: "{{ reinstate_db_ocid | default('') }}"
+  tasks:
+    - name: Check the action and the model
+      ansible.builtin.assert:
+        that:
+          - dg_action | default('') in ['switchover', 'failover', 'reinstate']
+          - dg_model in ['group', 'association']
+        fail_msg: "Set -e dg_action=switchover|failover|reinstate (dg_model: group|association)"
+        quiet: true
+
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: >-
+          {{ (['standby_db_ocid'] if dg_action in ['switchover', 'failover'] else ['reinstate_db_ocid', 'primary_db_ocid'])
+             + (['dga_ocid'] if dg_model == 'association' else [])
+             + (['primary_db_ocid'] if dg_model == 'association' and dg_action == 'switchover' else []) }}
+
+    - name: Step 1 – read the admin password (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [admin_password]
+
+    - name: Data Guard group (OCI CLI)
+      when: dg_model == 'group'
+      block:
+        - name: Step 2 – refresh the Data Guard health
+          ansible.builtin.include_tasks: common/oci_cli.yml
+          vars:
+            oci_change: false
+            oci_args: [db, database, refresh-dataguard-health, --database-id, "{{ group_target[dg_action] }}"]
+
+        - name: Step 3 – run the role change
+          ansible.builtin.include_tasks: common/oci_cli.yml
+          vars:
+            oci_secret: true
+            oci_args: >-
+              {{ ['db', 'database', group_command[dg_action],
+                  '--database-id', group_target[dg_action],
+                  '--database-admin-password', admin_password]
+                 + (['--source-database-id', primary_db_ocid] if dg_action == 'reinstate' else []) }}
+
+        - name: Step 4 – wait until the role change ends (work request)
+          ansible.builtin.include_tasks: common/wait_operation.yml
+          vars:
+            wait_kind: database
+            wait_ocid: "{{ group_target[dg_action] }}"
+
+    - name: Step 2 – run the role change (association model, oracle.oci)
+      ansible.builtin.include_tasks: common/dg_association_action.yml
+      when: dg_model == 'association'
+      vars:
+        dg_database_ocid: "{{ association_target[dg_action] }}"

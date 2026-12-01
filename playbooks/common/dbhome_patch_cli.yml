@@ -1,0 +1,32 @@
+---
+# common/dbhome_patch_cli.yml – in-place Database Home patch with the OCI CLI, for the options that
+# oracle.oci 5.5.0 doesn't have:
+#   skip_datapatch   – true: patch without datapatch (January 2026); run datapatch later (runDatapatch.yml)
+#   skip_closed_pdbs – true: datapatch skips the closed PDBs (January 2026)
+#   older_release  – true: N-1 / N-2 image (October 2026 acknowledgment)
+# Inputs:  db_home_ocid, image_ocid, patch_action (PRECHECK | APPLY)
+- name: "Database Home patch (oci db db-home update): {{ patch_action }}"
+  ansible.builtin.include_tasks: oci_cli.yml
+  vars:
+    _patch_options: >-
+      {{ ({'shouldSkipDataPatch': true} if skip_datapatch | default(false) | bool else {})
+         | combine({'shouldSkipClosedPdbs': true} if skip_closed_pdbs | default(false) | bool else {}) }}
+    _patch_details: >-
+      {{ {'databaseSoftwareImageId': image_ocid, 'action': patch_action}
+         | combine({'patchOptions': _patch_options} if _patch_options | length > 0 else {})
+         | combine({'isOlderVersionAcknowledged': true} if older_release | default(false) | bool else {}) }}
+    oci_args:
+      - db
+      - db-home
+      - update
+      - --db-home-id
+      - "{{ db_home_ocid }}"
+      - --db-version
+      - "{{ _patch_details | to_json }}"
+      - --force
+
+- name: Wait until the patch ends (work request)
+  ansible.builtin.include_tasks: wait_operation.yml
+  vars:
+    wait_kind: db_home
+    wait_ocid: "{{ db_home_ocid }}"

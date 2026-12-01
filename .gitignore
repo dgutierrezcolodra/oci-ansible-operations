@@ -1,0 +1,6 @@
+.ansible/
+*.retry
+.vault_pass*
+*.local.yml
+__pycache__/
+context/

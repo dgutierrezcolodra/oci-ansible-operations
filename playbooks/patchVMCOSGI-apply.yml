@@ -1,0 +1,29 @@
+---
+# patchVMCOSGI-apply.yml – apply one guest OS (full update) or in-place GI update, rolling.
+# Tool: oracle.oci. Run patchVMCOSGI-precheck.yml first.
+# From 24 hours before infrastructure maintenance: no guest VM image update and no GI upgrade.
+# Online OS update (Exadata Live Update): liveUpdateOS.yml (OCI CLI).
+# Older release (N-1, N-2): not in the collection, use the OCI CLI with --is-older-version-acknowledged true.
+# Usage:
+#   ansible-playbook playbooks/patchVMCOSGI-apply.yml -e @resources/exadb-a.yml \
+#     -e update_ocid=<ocid> -e update_type=GI_PATCH      (or OS_UPDATE)
+- name: Apply a VM Cluster update (guest OS or GI), rolling
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [vmc_ocid, update_ocid, update_type]
+
+    - name: Check the update type
+      ansible.builtin.assert:
+        that: update_type in ['OS_UPDATE', 'GI_PATCH', 'GI_UPGRADE']
+        quiet: true
+
+    - name: Step 1 – rolling apply (block / rescue / always)
+      ansible.builtin.include_tasks: common/vmc_update.yml
+      vars:
+        update_action: ROLLING_APPLY
+        history_type: "{{ update_type }}"

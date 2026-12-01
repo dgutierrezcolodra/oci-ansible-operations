@@ -1,0 +1,11 @@
+---
+# common/check_vars.yml – stop early when a required variable is missing or still a placeholder.
+# Inputs:  required_vars – list of variable names
+- name: Check the required variables
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item, default='') | string | length > 0
+      - not (lookup('ansible.builtin.vars', item, default='') | string).startswith('<')
+    fail_msg: "Set {{ item }} in resources/<target>.yml or with -e {{ item }}=..."
+    quiet: true
+  loop: "{{ required_vars }}"

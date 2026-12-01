@@ -1,0 +1,29 @@
+---
+# common/delete_db_resource.yml – delete one database resource (oracle.oci, state: absent).
+# Inputs:  resource_type – pdb | cdb | db_home | image
+#          resource_ocid
+#          perform_final_backup – CDB only (default true)
+- name: Delete the PDB
+  oracle.oci.oci_database_pluggable_database:
+    pluggable_database_id: "{{ resource_ocid }}"
+    state: absent
+  when: resource_type == 'pdb'
+
+- name: Delete the CDB (with a final backup)
+  oracle.oci.oci_database_database:
+    database_id: "{{ resource_ocid }}"
+    perform_final_backup: "{{ perform_final_backup | default(true) }}"
+    state: absent
+  when: resource_type == 'cdb'
+
+- name: Delete the Database Home
+  oracle.oci.oci_database_db_home:
+    db_home_id: "{{ resource_ocid }}"
+    state: absent
+  when: resource_type == 'db_home'
+
+- name: Delete the database software image
+  oracle.oci.oci_database_software_image:
+    database_software_image_id: "{{ resource_ocid }}"
+    state: absent
+  when: resource_type == 'image'

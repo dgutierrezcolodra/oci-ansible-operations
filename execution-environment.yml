@@ -1,0 +1,18 @@
+---
+# execution-environment.yml (ansible-builder v3)
+#   ansible-builder build --tag oci-ee:1.0
+#   ansible-navigator run playbooks/getFacts.yml --mode stdout \
+#     --execution-environment-image oci-ee:1.0 -e @resources/exadb-a.yml
+version: 3
+images:
+  base_image:
+    name: registry.fedoraproject.org/fedora:<release>   # RPM-based image
+dependencies:
+  python_interpreter: {package_system: python3}
+  ansible_core: {package_pip: "ansible-core<2.24"}
+  ansible_runner: {package_pip: ansible-runner}
+  system: [openssh-clients]
+  galaxy:
+    collections:
+      - {name: oracle.oci, version: 5.5.0}
+  python: ["oci>=2.152.1", "oci-cli==3.97.1"]

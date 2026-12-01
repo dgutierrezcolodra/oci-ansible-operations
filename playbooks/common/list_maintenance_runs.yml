@@ -1,0 +1,18 @@
+---
+# common/list_maintenance_runs.yml – list the scheduled maintenance runs of the infrastructure. Read-only.
+# Inputs:  compartment_ocid, exa_ocid
+# Output:  maintenance_runs
+# To reschedule one run: oracle.oci.oci_database_maintenance_run with maintenance_run_id and time_scheduled.
+- name: List the scheduled maintenance runs (oracle.oci.oci_database_maintenance_run_facts)
+  oracle.oci.oci_database_maintenance_run_facts:
+    compartment_id: "{{ compartment_ocid }}"
+    target_resource_id: "{{ exa_ocid }}"
+    lifecycle_state: SCHEDULED
+  register: maintenance_runs
+
+- name: Show the scheduled runs
+  ansible.builtin.debug:
+    msg: "{{ item.time_scheduled }}  {{ item.maintenance_type }} {{ item.maintenance_subtype | default('') }}  {{ item.id }}"
+  loop: "{{ maintenance_runs.maintenance_runs }}"
+  loop_control:
+    label: "{{ item.display_name | default(item.id) }}"

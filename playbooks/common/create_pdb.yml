@@ -1,0 +1,22 @@
+---
+# common/create_pdb.yml – create a PDB in a CDB and back it up (oracle.oci).
+# PDB names must be unique in the VM Cluster. Oracle recommends a PDB backup right after you create it.
+# No force_create: if the PDB exists, nothing changes (idempotent).
+# Inputs:  cdb_ocid, new_pdb_name, pdb_admin_password, tde_password, pdb_backup (default true)
+# Output:  created_pdb_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+- name: Create the PDB (oracle.oci.oci_database_pluggable_database)
+  oracle.oci.oci_database_pluggable_database:
+    container_database_id: "{{ cdb_ocid }}"
+    pdb_name: "{{ new_pdb_name }}"
+    pdb_admin_password: "{{ pdb_admin_password }}"
+    tde_wallet_password: "{{ tde_password }}"
+    should_pdb_admin_account_be_locked: false
+    should_create_pdb_backup: "{{ pdb_backup | default(true) }}"
+    state: present
+    wait_timeout: "{{ pdb_wait_timeout | default(3600) }}"
+  register: pdb_result
+  no_log: true
+
+- name: Keep the PDB OCID
+  ansible.builtin.set_fact:
+    created_pdb_ocid: "{{ pdb_result.pluggable_database.id }}"

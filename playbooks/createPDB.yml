@@ -1,0 +1,26 @@
+---
+# createPDB.yml – create a PDB and back it up.
+# Tool: oracle.oci
+# Usage:
+#   ansible-playbook playbooks/createPDB.yml -e @resources/exadb-a.yml -e new_pdb_name=SALESPDB2
+- name: Create a PDB
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [cdb_ocid, new_pdb_name]
+
+    - name: Step 1 – read the passwords (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [pdb_admin_password, tde_password]
+
+    - name: Step 2 – create the PDB and back it up
+      ansible.builtin.include_tasks: common/create_pdb.yml
+
+    - name: Show the PDB OCID
+      ansible.builtin.debug:
+        msg: "pdb_ocid: {{ created_pdb_ocid }}  (put it in resources/<exadb>.yml)"

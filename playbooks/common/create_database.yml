@@ -1,0 +1,25 @@
+---
+# common/create_database.yml – create a CDB in an existing Database Home (oracle.oci).
+# An existing home is not restricted by the release selection rule, even with an older release.
+# Inputs:  db_home_ocid, db_name, pdb_name, admin_password, tde_password,
+#          character_set, ncharacter_set, db_workload
+# Output:  created_cdb_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+- name: Create the CDB (oracle.oci.oci_database_database)
+  oracle.oci.oci_database_database:
+    db_home_id: "{{ db_home_ocid }}"
+    source: NONE
+    database:
+      db_name: "{{ db_name }}"
+      pdb_name: "{{ pdb_name }}"
+      admin_password: "{{ admin_password }}"
+      tde_wallet_password: "{{ tde_password }}"
+      character_set: "{{ character_set | default('AL32UTF8') }}"
+      ncharacter_set: "{{ ncharacter_set | default('AL16UTF16') }}"
+      db_workload: "{{ db_workload | default('OLTP') }}"
+    wait_timeout: "{{ db_wait_timeout | default(7200) }}"
+  register: database_result
+  no_log: true
+
+- name: Keep the CDB OCID
+  ansible.builtin.set_fact:
+    created_cdb_ocid: "{{ database_result.database.id }}"

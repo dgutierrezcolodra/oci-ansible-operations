@@ -1,0 +1,10 @@
+---
+# common/set_maintenance_window.yml – set the infrastructure maintenance preferences (oracle.oci).
+# Oracle runs the maintenance; you choose when and how. On Google Cloud you set the preferences at
+# creation in Google Cloud and change them later in OCI (one owner per field in the Google stack).
+# Inputs:  exa_ocid, maintenance_window (dict, see playbooks/manageInfraMaintenance.yml)
+- name: Set the maintenance preferences (oracle.oci.oci_database_cloud_exadata_infrastructure)
+  oracle.oci.oci_database_cloud_exadata_infrastructure:
+    cloud_exadata_infrastructure_id: "{{ exa_ocid }}"
+    maintenance_window: "{{ maintenance_window }}"
+  register: maintenance_window_result

@@ -1,0 +1,28 @@
+---
+# common/wait_operation.yml – wait until a long operation started with common/oci_cli.yml ends.
+# Every change in OCI creates a work request: the Database service uses the Work Requests API
+# (states ACCEPTED, IN_PROGRESS, FAILED, SUCCEEDED). When the CLI answer has no work request id,
+# it waits on the resource state instead (common/wait_resource.yml).
+# Inputs:  oci_work_request (set by common/oci_cli.yml)
+#          wait_kind, wait_ocid (only for the fallback)
+#          wait_retries (default 480) x wait_delay (default 60 s) = 8 hours
+- name: Wait for the work request
+  when: oci_work_request | default('') | length > 0
+  block:
+    - name: Poll the work request (oracle.oci.oci_work_requests_work_request_facts)
+      oracle.oci.oci_work_requests_work_request_facts:
+        work_request_id: "{{ oci_work_request }}"
+      register: _wr
+      until: _wr.work_requests[0].status in ['SUCCEEDED', 'FAILED', 'CANCELED']
+      retries: "{{ wait_retries | default(480) }}"
+      delay: "{{ wait_delay | default(60) }}"
+
+    - name: Check the result of the work request
+      ansible.builtin.assert:
+        that: _wr.work_requests[0].status == 'SUCCEEDED'
+        fail_msg: "Work request {{ oci_work_request }}: {{ _wr.work_requests[0].status }}. Check its errors in the OCI Console."
+        success_msg: "Work request {{ _wr.work_requests[0].operation_type | default('') }}: SUCCEEDED"
+
+- name: Wait for the resource state (no work request id in the answer)
+  ansible.builtin.include_tasks: wait_resource.yml
+  when: oci_work_request | default('') | length == 0

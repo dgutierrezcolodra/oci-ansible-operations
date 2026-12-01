@@ -1,0 +1,20 @@
+---
+# common/oci_cli.yml – run one OCI CLI command (same API, IAM policies and work requests as the modules).
+# Inputs:  oci_args   – list of arguments after "oci" (argv, no shell)
+#          oci_secret – true when a password is on the command line (hides the task output)
+#          oci_change – false for read-only commands (default true)
+# Outputs: oci_out          – the "data" part of the JSON answer ({} when there is no output)
+#          oci_work_request – the opc-work-request-id of the operation ('' when there is none)
+# Return code 1 = error, 2 = wait timeout: the task fails (OCI CLI help).
+# Add --force where the CLI asks for a confirmation.
+- name: Run the OCI CLI
+  ansible.builtin.command:
+    argv: "{{ ['oci'] + oci_args }}"
+  register: cli
+  changed_when: oci_change | default(true)
+  no_log: "{{ oci_secret | default(false) }}"
+
+- name: Parse the JSON answer
+  ansible.builtin.set_fact:
+    oci_out: "{{ (cli.stdout | from_json).data | default({}) if cli.stdout | length > 0 else {} }}"
+    oci_work_request: "{{ (cli.stdout | from_json)['opc-work-request-id'] | default('') if cli.stdout | length > 0 else '' }}"

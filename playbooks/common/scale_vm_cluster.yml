@@ -1,0 +1,17 @@
+---
+# common/scale_vm_cluster.yml – change CPU, memory or storage of the VM Cluster (oracle.oci).
+# Inputs:  vmc_ocid and at least one of: cpu_core_count, ocpu_count, memory_size_in_gbs,
+#          db_node_storage_size_in_gbs, data_storage_size_in_tbs
+# Notes:   0 CPUs shuts down the VM Cluster (billing stops; the hypervisor still reserves
+#          2 OCPUs, 8 ECPUs on X11M, per VM). On X11M the CPU count is in ECPUs.
+#          A memory change means a rolling reboot.
+- name: Scale the VM Cluster
+  oracle.oci.oci_database_cloud_vm_cluster:
+    cloud_vm_cluster_id: "{{ vmc_ocid }}"
+    cpu_core_count: "{{ cpu_core_count | default(omit) }}"
+    ocpu_count: "{{ ocpu_count | default(omit) }}"
+    memory_size_in_gbs: "{{ memory_size_in_gbs | default(omit) }}"
+    db_node_storage_size_in_gbs: "{{ db_node_storage_size_in_gbs | default(omit) }}"
+    data_storage_size_in_tbs: "{{ data_storage_size_in_tbs | default(omit) }}"
+    wait_timeout: "{{ vmc_wait_timeout | default(3600) }}"
+  register: scale_result

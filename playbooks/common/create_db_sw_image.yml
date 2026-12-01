@@ -1,0 +1,54 @@
+---
+# common/create_db_sw_image.yml – create a database software image (Release Update + one-off patches).
+# Inputs:  compartment_ocid, image_display_name, image_db_version (for example 19.0.0.0),
+#          image_patch_set (Release Update, for example 19.29.0.0), image_one_off_patches (optional list)
+#          older_release – true for N-1 or N-2 (October 2026: needs an acknowledgment, OCI CLI only)
+# Output:  created_image_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+- name: Create the image (latest Release Update) with oracle.oci
+  when: not (older_release | default(false) | bool)
+  block:
+    - name: Create the image (oracle.oci.oci_database_software_image)
+      oracle.oci.oci_database_software_image:
+        compartment_id: "{{ compartment_ocid }}"
+        display_name: "{{ image_display_name }}"
+        image_type: DATABASE_IMAGE
+        image_shape_family: EXADATA_SHAPE
+        database_version: "{{ image_db_version }}"
+        patch_set: "{{ image_patch_set }}"
+        database_software_image_one_off_patches: "{{ image_one_off_patches | default(omit) }}"
+        wait_timeout: "{{ image_wait_timeout | default(7200) }}"
+      register: image_result
+
+    - name: Keep the image OCID
+      ansible.builtin.set_fact:
+        created_image_ocid: "{{ image_result.database_software_image.id }}"
+
+- name: Create the image (older Release Update, N-1 or N-2) with the OCI CLI
+  when: older_release | default(false) | bool
+  block:
+    - name: Create the image (oci db database-software-image create)
+      ansible.builtin.include_tasks: oci_cli.yml
+      vars:
+        oci_args: >-
+          {{ ['db', 'database-software-image', 'create',
+              '--compartment-id', compartment_ocid,
+              '--display-name', image_display_name,
+              '--image-type', 'DATABASE_IMAGE',
+              '--image-shape-family', 'EXADATA_SHAPE',
+              '--database-version', image_db_version,
+              '--patch-set', image_patch_set,
+              '--is-older-version-acknowledged', 'true',
+              '--wait-for-state', 'AVAILABLE',
+              '--wait-for-state', 'FAILED',
+              '--max-wait-seconds', (image_wait_timeout | default(7200)) | string]
+             + (['--database-software-image-one-off-patches', image_one_off_patches | to_json]
+                if image_one_off_patches | default([]) | length > 0 else []) }}
+
+    - name: Stop if the image failed
+      ansible.builtin.assert:
+        that: oci_out['lifecycle-state'] == 'AVAILABLE'
+        fail_msg: "Image state: {{ oci_out['lifecycle-state'] }} – {{ oci_out['lifecycle-details'] | default('') }}"
+
+    - name: Keep the image OCID
+      ansible.builtin.set_fact:
+        created_image_ocid: "{{ oci_out.id }}"

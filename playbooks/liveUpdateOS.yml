@@ -1,0 +1,31 @@
+---
+# liveUpdateOS.yml – guest OS update with Exadata Live Update (July 2026): precheck, then apply.
+# Tool: OCI CLI (--update-mode) – not in the collection. Needs Exadata System Software 24.1 or later.
+# Modes: ONLINE_HIGHCVSS (CVSS 7-10, VMs online) · ONLINE_ALLCVSS (CVSS 1-10) · ONLINE_ALL_UPDATES
+#        PENDING_UPDATES (the updates that need a reboot, rolling) · FULL_UPDATE (rolling reboot)
+# Usage:
+#   ansible-playbook playbooks/liveUpdateOS.yml -e @resources/exadb-a.yml -e update_ocid=<OS update ocid> \
+#     [-e update_mode=ONLINE_ALLCVSS] [-e older_release=true] [-e apply=false  (precheck only)]
+- name: Guest OS update with Exadata Live Update
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    update_mode: ONLINE_HIGHCVSS
+    apply: true
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [vmc_ocid, update_ocid]
+
+    - name: Check the update mode
+      ansible.builtin.assert:
+        that: update_mode in ['ONLINE_HIGHCVSS', 'ONLINE_ALLCVSS', 'ONLINE_ALL_UPDATES', 'PENDING_UPDATES', 'FULL_UPDATE']
+        quiet: true
+
+    - name: Steps 1-2 – precheck, then apply, with the chosen mode (OCI CLI)
+      ansible.builtin.include_tasks: common/vmc_update_cli.yml
+      vars:
+        update_action: "{{ item }}"
+      loop: "{{ ['PRECHECK'] + (['ROLLING_APPLY'] if apply | bool else []) }}"

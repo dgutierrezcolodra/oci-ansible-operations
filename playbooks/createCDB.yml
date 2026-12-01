@@ -1,0 +1,26 @@
+---
+# createCDB.yml – create a CDB in an existing Database Home.
+# Tool: oracle.oci
+# Usage:
+#   ansible-playbook playbooks/createCDB.yml -e @resources/exadb-a.yml -e db_name=HR -e pdb_name=HRPDB1
+- name: Create a CDB in an existing Database Home
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [db_home_ocid, db_name, pdb_name]
+
+    - name: Step 1 – read the passwords (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [admin_password, tde_password]
+
+    - name: Step 2 – create the CDB
+      ansible.builtin.include_tasks: common/create_database.yml
+
+    - name: Show the CDB OCID
+      ansible.builtin.debug:
+        msg: "cdb_ocid: {{ created_cdb_ocid }}  (put it in resources/<exadb>.yml)"

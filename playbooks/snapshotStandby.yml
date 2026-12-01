@@ -1,0 +1,46 @@
+---
+# snapshotStandby.yml – open the standby for tests (snapshot standby), then back to physical standby.
+# Data Guard group feature (October 2025): OCI CLI – not in the collection.
+# Usage:
+#   ansible-playbook playbooks/snapshotStandby.yml -e @resources/exadb-a.yml -e conversion=SNAPSHOT [-e snapshot_days=7]
+#   ansible-playbook playbooks/snapshotStandby.yml -e @resources/exadb-a.yml -e conversion=PHYSICAL
+- name: Convert the standby (snapshot or physical)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    snapshot_days: 7      # 3 to 14, default 7: then it goes back to physical standby
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [standby_db_ocid, conversion]
+
+    - name: Check the conversion type and the duration
+      ansible.builtin.assert:
+        that:
+          - conversion in ['SNAPSHOT', 'PHYSICAL']
+          - snapshot_days | int >= 3 and snapshot_days | int <= 14
+        quiet: true
+
+    - name: Step 1 – read the admin password (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [admin_password]
+
+    - name: Step 2 – convert the standby (OCI CLI)
+      ansible.builtin.include_tasks: common/oci_cli.yml
+      vars:
+        oci_secret: true
+        oci_args: >-
+          {{ ['db', 'database', 'convert-standby-database-type',
+              '--database-id', standby_db_ocid,
+              '--standby-conversion-type', conversion,
+              '--database-admin-password', admin_password]
+             + (['--snapshot-duration-in-days', snapshot_days | string] if conversion == 'SNAPSHOT' else []) }}
+
+    - name: Step 3 – wait until the conversion ends (work request)
+      ansible.builtin.include_tasks: common/wait_operation.yml
+      vars:
+        wait_kind: database
+        wait_ocid: "{{ standby_db_ocid }}"

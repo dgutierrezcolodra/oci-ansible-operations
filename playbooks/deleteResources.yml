@@ -1,0 +1,34 @@
+---
+# deleteResources.yml – delete database resources in the reverse order of creation:
+# PDB -> CDB (final backup) -> Database Home -> software image. Only the OCIDs that you pass are deleted.
+# Tool: oracle.oci (state: absent)
+# Usage (explicit OCIDs on purpose, and a confirmation):
+#   ansible-playbook playbooks/deleteResources.yml -e confirm_delete=true \
+#     -e delete_pdb_ocid=... [-e delete_cdb_ocid=...] [-e delete_db_home_ocid=...] [-e delete_image_ocid=...]
+- name: Delete database resources (reverse order)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    delete_order:
+      - {type: pdb, ocid: "{{ delete_pdb_ocid | default('') }}"}
+      - {type: cdb, ocid: "{{ delete_cdb_ocid | default('') }}"}
+      - {type: db_home, ocid: "{{ delete_db_home_ocid | default('') }}"}
+      - {type: image, ocid: "{{ delete_image_ocid | default('') }}"}
+  tasks:
+    - name: Check the confirmation
+      ansible.builtin.assert:
+        that:
+          - confirm_delete | default(false) | bool
+          - delete_order | selectattr('ocid', 'ne', '') | list | length > 0
+        fail_msg: "Pass -e confirm_delete=true and at least one delete_*_ocid"
+        quiet: true
+
+    - name: Step 1..4 – delete each resource
+      ansible.builtin.include_tasks: common/delete_db_resource.yml
+      vars:
+        resource_type: "{{ item.type }}"
+        resource_ocid: "{{ item.ocid }}"
+      loop: "{{ delete_order | selectattr('ocid', 'ne', '') | list }}"
+      loop_control:
+        label: "{{ item.type }}"

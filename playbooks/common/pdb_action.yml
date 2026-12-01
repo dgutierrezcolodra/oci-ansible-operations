@@ -1,0 +1,9 @@
+---
+# common/pdb_action.yml – start or stop a PDB (oracle.oci).
+# Inputs:  pdb_ocid, pdb_action (start | stop)
+# On a VM the same is: dbaascli pdb open | close --dbname <cdb> --pdbName <pdb>
+- name: "PDB action (oracle.oci.oci_database_pluggable_database_actions): {{ pdb_action }}"
+  oracle.oci.oci_database_pluggable_database_actions:
+    pluggable_database_id: "{{ pdb_ocid }}"
+    action: "{{ pdb_action }}"
+  register: pdb_action_result

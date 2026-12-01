@@ -1,0 +1,27 @@
+---
+# patchInPlaceCDB-precheck.yml – precheck an in-place Database Home patch with a custom image.
+# Tool: oracle.oci; OCI CLI with older_release=true (N-1 / N-2).
+# Order: VM Cluster (OS, GI) first, then Database Homes and databases.
+# Usage:
+#   ansible-playbook playbooks/patchInPlaceCDB-precheck.yml -e @resources/exadb-a.yml [-e older_release=true]
+- name: Precheck an in-place Database Home patch
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [db_home_ocid, image_ocid]
+
+    - name: Step 1 – precheck (oracle.oci)
+      ansible.builtin.include_tasks: common/dbhome_patch.yml
+      when: not (older_release | default(false) | bool)
+      vars:
+        patch_action: PRECHECK
+
+    - name: Step 1 – precheck (OCI CLI, older release)
+      ansible.builtin.include_tasks: common/dbhome_patch_cli.yml
+      when: older_release | default(false) | bool
+      vars:
+        patch_action: PRECHECK

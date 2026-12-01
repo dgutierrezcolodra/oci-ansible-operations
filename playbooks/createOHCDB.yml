@@ -1,0 +1,41 @@
+---
+# createOHCDB.yml – create a Database Home and its first CDB in one step.
+# Tool: oracle.oci (latest Release Update). For an older release: createOH.yml with older_release=true,
+# then createCDB.yml in that home.
+# Usage:
+#   ansible-playbook playbooks/createOHCDB.yml -e @resources/exadb-a.yml \
+#     -e db_home_display_name=dbhome-19-ru -e db_name=SALES -e pdb_name=SALESPDB1
+- name: Create a Database Home and its first CDB
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [compartment_ocid, vmc_ocid, db_home_display_name, db_name, pdb_name]
+
+    - name: Check the release
+      ansible.builtin.assert:
+        that: not (older_release | default(false) | bool)
+        fail_msg: "Older release (N-1, N-2): run createOH.yml -e older_release=true, then createCDB.yml in that home"
+        quiet: true
+
+    - name: Step 1 – read the passwords (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [admin_password, tde_password]
+
+    - name: Step 2 – create the Database Home and the CDB
+      ansible.builtin.include_tasks: common/create_db_home.yml
+      vars:
+        with_cdb: true
+
+    - name: Show the Database Home OCID
+      ansible.builtin.debug:
+        msg: "db_home_ocid: {{ created_db_home_ocid }}  (put it in resources/<exadb>.yml)"
+
+    - name: Step 3 – show the new CDB (put its OCID in resources/<exadb>.yml as cdb_ocid)
+      ansible.builtin.include_tasks: common/list_databases.yml
+      vars:
+        list_db_home_ocid: "{{ created_db_home_ocid }}"

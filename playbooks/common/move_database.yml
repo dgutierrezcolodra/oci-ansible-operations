@@ -1,0 +1,10 @@
+---
+# common/move_database.yml – out-of-place update: move a database to another Database Home (oracle.oci).
+# Easy rollback: move it back to the old home.
+# Inputs:  db_ocid, new_db_home_ocid
+- name: Move the database to the new Database Home (oracle.oci.oci_database_database)
+  oracle.oci.oci_database_database:
+    database_id: "{{ db_ocid }}"
+    db_home_id: "{{ new_db_home_ocid }}"
+    wait_timeout: "{{ db_wait_timeout | default(14400) }}"
+  register: move_result

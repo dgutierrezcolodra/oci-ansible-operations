@@ -1,0 +1,14 @@
+---
+# common/get_vm_cluster.yml – read the VM Cluster and its VMs. Read-only.
+# Inputs:  vmc_ocid, compartment_ocid
+# Outputs: vmc (oracle.oci facts result), nodes (DB nodes result)
+- name: Get the VM Cluster
+  oracle.oci.oci_database_cloud_vm_cluster_facts:
+    cloud_vm_cluster_id: "{{ vmc_ocid }}"
+  register: vmc
+
+- name: List its VMs (DB nodes)
+  oracle.oci.oci_database_db_node_facts:
+    compartment_id: "{{ compartment_ocid }}"
+    vm_cluster_id: "{{ vmc_ocid }}"
+  register: nodes

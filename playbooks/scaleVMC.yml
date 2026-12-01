@@ -1,0 +1,40 @@
+---
+# scaleVMC.yml – scale the VM Cluster: CPU (and memory or storage).
+# Tool: oracle.oci
+# 0 shuts down the VM Cluster and stops its billing: you must also pass -e confirm_shutdown=true.
+# Monthly infrastructure maintenance: no scaling to 0 from 10 minutes before the start.
+# On Google Cloud: one owner per field. In the Google stack, ignore what changes in OCI
+# (see docs/one-owner-per-field.md).
+# Usage:
+#   ansible-playbook playbooks/scaleVMC.yml -e @resources/exadb-a.yml -e cpu_core_count=<n>
+#   [-e memory_size_in_gbs=<n>]   (rolling reboot)
+- name: Scale the VM Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [compartment_ocid, vmc_ocid]
+
+    - name: Check that there is something to change, and protect the shutdown
+      ansible.builtin.assert:
+        that:
+          - (cpu_core_count is defined) or (ocpu_count is defined) or (memory_size_in_gbs is defined)
+            or (db_node_storage_size_in_gbs is defined) or (data_storage_size_in_tbs is defined)
+          - (cpu_core_count | default(1) | int != 0) or (confirm_shutdown | default(false) | bool)
+        fail_msg: "Pass -e cpu_core_count=<n> (or memory/storage). 0 shuts down the VM Cluster: add -e confirm_shutdown=true"
+        quiet: true
+
+    - name: Step 1 – scale the VM Cluster
+      ansible.builtin.include_tasks: common/scale_vm_cluster.yml
+
+    - name: Step 2 – read the result
+      ansible.builtin.include_tasks: common/get_vm_cluster.yml
+
+    - name: Show the new size
+      ansible.builtin.debug:
+        msg: >-
+          {{ vmc.cloud_vm_clusters[0].display_name }}: {{ vmc.cloud_vm_clusters[0].cpu_core_count }} CPUs,
+          {{ vmc.cloud_vm_clusters[0].lifecycle_state }}

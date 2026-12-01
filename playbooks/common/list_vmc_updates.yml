@@ -1,0 +1,16 @@
+---
+# common/list_vmc_updates.yml – list the updates that you can apply to the VM Cluster. Read-only.
+# Inputs:  vmc_ocid, update_type (OS_UPDATE | GI_PATCH | GI_UPGRADE)
+# Output:  vmc_updates (oracle.oci facts result)
+- name: List the updates of the VM Cluster – {{ update_type }}
+  oracle.oci.oci_database_cloud_vm_cluster_update_facts:
+    cloud_vm_cluster_id: "{{ vmc_ocid }}"
+    update_type: "{{ update_type }}"
+  register: vmc_updates
+
+- name: Show the updates (version, OCID, available actions)
+  ansible.builtin.debug:
+    msg: "{{ item.version }}  {{ item.id }}  {{ item.available_actions | default([]) | join(',') }}"
+  loop: "{{ vmc_updates.cloud_vm_cluster_updates }}"
+  loop_control:
+    label: "{{ item.version }}"

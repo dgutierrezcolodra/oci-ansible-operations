@@ -1,0 +1,19 @@
+---
+# common/dbaascli.yml – run one dbaascli command as root on the current VM (SSH as opc, become root).
+# Use it only for tasks that the OCI API doesn't have (CDB start/stop, non-CDB) or for node-level control.
+# Inputs:  dbaascli_args   – list of arguments after "dbaascli" (argv, no shell)
+#          dbaascli_stdin  – optional text for the prompts (passwords)
+#          dbaascli_secret – true when stdin has a password (hides the task output)
+#          dbaascli_async  – seconds before the task gives up (default 3600); polls every 30 s
+# Check the options of each command with: dbaascli <command> --help
+# Logs on the VMs: /var/opt/oracle/log
+- name: Run dbaascli {{ dbaascli_args[:2] | join(' ') }}
+  ansible.builtin.command:
+    argv: "{{ ['dbaascli'] + dbaascli_args }}"
+    stdin: "{{ dbaascli_stdin | default(omit) }}"
+  become: true
+  async: "{{ dbaascli_async | default(3600) }}"
+  poll: 30
+  register: dbaascli_result
+  changed_when: dbaascli_change | default(true)
+  no_log: "{{ dbaascli_secret | default(false) }}"

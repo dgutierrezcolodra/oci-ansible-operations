@@ -1,0 +1,97 @@
+---
+# common/create_db_home.yml – create a Database Home on the VM Cluster, empty or with its first CDB.
+# Inputs:  vmc_ocid, db_home_display_name, image_ocid (custom image) or db_version
+#          with_cdb – true to create the first CDB in the same task (oracle.oci only)
+#          for the CDB: db_name, pdb_name, admin_password, tde_password,
+#                       character_set (AL32UTF8), ncharacter_set (AL16UTF16), db_workload (OLTP)
+#          older_release – true for N-1 or N-2: empty home with the OCI CLI (October 2026 acknowledgment)
+# Output:  created_db_home_ocid (a new name: a set_fact never wins over -e @resources/<exadb>.yml)
+# On a VM Cluster the source is VM_CLUSTER_NEW (same form as the OD@GCP OCI Terraform example).
+- name: Use the custom image or the database version
+  ansible.builtin.set_fact:
+    _home_image: >-
+      {{ image_ocid if (image_ocid | default('') | length > 0 and not image_ocid.startswith('<')) else '' }}
+
+- name: Check that the version is known
+  ansible.builtin.assert:
+    that: _home_image | length > 0 or db_version | default('') | length > 0
+    fail_msg: "Set image_ocid (custom image, recommended) or db_version"
+    quiet: true
+
+- name: Create an empty Database Home with oracle.oci
+  when:
+    - not (with_cdb | default(false) | bool)
+    - not (older_release | default(false) | bool)
+  block:
+    - name: Create the Database Home (oracle.oci.oci_database_db_home)
+      oracle.oci.oci_database_db_home:
+        vm_cluster_id: "{{ vmc_ocid }}"
+        source: VM_CLUSTER_NEW
+        display_name: "{{ db_home_display_name }}"
+        database_software_image_id: "{{ _home_image if _home_image | length > 0 else omit }}"
+        db_version: "{{ omit if _home_image | length > 0 else db_version }}"
+        wait_timeout: "{{ db_home_wait_timeout | default(7200) }}"
+      register: db_home_result
+
+    - name: Keep the Database Home OCID
+      ansible.builtin.set_fact:
+        created_db_home_ocid: "{{ db_home_result.db_home.id }}"
+
+- name: Create a Database Home and its first CDB with oracle.oci
+  when:
+    - with_cdb | default(false) | bool
+    - not (older_release | default(false) | bool)
+  block:
+    - name: Create the Database Home and the CDB (oracle.oci.oci_database_db_home)
+      oracle.oci.oci_database_db_home:
+        vm_cluster_id: "{{ vmc_ocid }}"
+        source: VM_CLUSTER_NEW
+        display_name: "{{ db_home_display_name }}"
+        database_software_image_id: "{{ _home_image if _home_image | length > 0 else omit }}"
+        db_version: "{{ omit if _home_image | length > 0 else db_version }}"
+        database:
+          db_name: "{{ db_name }}"
+          pdb_name: "{{ pdb_name }}"
+          admin_password: "{{ admin_password }}"
+          tde_wallet_password: "{{ tde_password }}"
+          character_set: "{{ character_set | default('AL32UTF8') }}"
+          ncharacter_set: "{{ ncharacter_set | default('AL16UTF16') }}"
+          db_workload: "{{ db_workload | default('OLTP') }}"
+        wait_timeout: "{{ db_home_wait_timeout | default(7200) }}"
+      register: db_home_result
+      no_log: true
+
+    - name: Keep the Database Home OCID
+      ansible.builtin.set_fact:
+        created_db_home_ocid: "{{ db_home_result.db_home.id }}"
+
+- name: Create an empty Database Home (older Release Update) with the OCI CLI
+  when: older_release | default(false) | bool
+  block:
+    - name: Check that the CDB is created in a second step
+      ansible.builtin.assert:
+        that: not (with_cdb | default(false) | bool)
+        fail_msg: "Older release: create the empty home here, then run createCDB.yml in this home."
+
+    - name: Create the Database Home (oci db db-home create)
+      ansible.builtin.include_tasks: oci_cli.yml
+      vars:
+        oci_args: >-
+          {{ ['db', 'db-home', 'create',
+              '--vm-cluster-id', vmc_ocid,
+              '--source', 'VM_CLUSTER_NEW',
+              '--display-name', db_home_display_name]
+             + (['--database-software-image-id', _home_image] if _home_image | length > 0
+                else ['--db-version', db_version])
+             + ['--is-older-version-acknowledged', 'true',
+                '--wait-for-state', 'AVAILABLE', '--wait-for-state', 'FAILED',
+                '--max-wait-seconds', (db_home_wait_timeout | default(7200)) | string] }}
+
+    - name: Stop if the Database Home failed
+      ansible.builtin.assert:
+        that: oci_out['lifecycle-state'] == 'AVAILABLE'
+        fail_msg: "Database Home state: {{ oci_out['lifecycle-state'] }}"
+
+    - name: Keep the Database Home OCID
+      ansible.builtin.set_fact:
+        created_db_home_ocid: "{{ oci_out.id }}"

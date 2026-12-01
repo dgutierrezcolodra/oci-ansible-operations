@@ -1,0 +1,4 @@
+# pip install -r requirements.txt   (Python 3.13 or later for ansible-core 2.22)
+ansible-core>=2.22,<2.24
+oci>=2.152.1
+oci-cli==3.97.1

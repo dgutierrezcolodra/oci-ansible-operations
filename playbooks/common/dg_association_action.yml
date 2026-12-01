@@ -1,0 +1,13 @@
+---
+# common/dg_association_action.yml – role change with the Data Guard association model (oracle.oci).
+# Inputs:  dg_action (switchover | failover | reinstate), dga_ocid, admin_password
+#          dg_database_ocid – switchover: the primary · failover: the standby · reinstate: the old primary
+- name: "Data Guard role change (oracle.oci.oci_database_data_guard_association_actions): {{ dg_action }}"
+  oracle.oci.oci_database_data_guard_association_actions:
+    database_id: "{{ dg_database_ocid }}"
+    data_guard_association_id: "{{ dga_ocid }}"
+    database_admin_password: "{{ admin_password }}"
+    action: "{{ dg_action }}"
+    wait_timeout: "{{ dg_wait_timeout | default(14400) }}"
+  register: dga_action_result
+  no_log: true

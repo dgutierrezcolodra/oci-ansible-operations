@@ -1,0 +1,27 @@
+---
+# patchVMCOSGI-precheck.yml – precheck one guest OS update or GI update of the VM Cluster.
+# Tool: oracle.oci. Get the update OCID with listVMCOSupdates.yml or listVMCGIupdates.yml.
+# Order: VM Cluster (OS, GI) first, then Database Homes and databases.
+# Usage:
+#   ansible-playbook playbooks/patchVMCOSGI-precheck.yml -e @resources/exadb-a.yml \
+#     -e update_ocid=<ocid> -e update_type=GI_PATCH      (or OS_UPDATE)
+- name: Precheck a VM Cluster update (guest OS or GI)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [vmc_ocid, update_ocid, update_type]
+
+    - name: Check the update type
+      ansible.builtin.assert:
+        that: update_type in ['OS_UPDATE', 'GI_PATCH', 'GI_UPGRADE']
+        quiet: true
+
+    - name: Step 1 – precheck
+      ansible.builtin.include_tasks: common/vmc_update.yml
+      vars:
+        update_action: PRECHECK
+        history_type: "{{ update_type }}"

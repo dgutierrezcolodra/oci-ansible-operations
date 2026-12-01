@@ -1,0 +1,24 @@
+---
+# common/vmc_update_cli.yml – precheck or apply a VM Cluster update with the OCI CLI, then wait.
+# Use it for the options that oracle.oci 5.5.0 doesn't have:
+#   update_mode  – Exadata Live Update (ONLINE_HIGHCVSS, ONLINE_ALLCVSS, ONLINE_ALL_UPDATES,
+#                  PENDING_UPDATES, FULL_UPDATE)
+#   older_release – true for N-1 / N-2 (--is-older-version-acknowledged true, October 2026)
+# Inputs:  vmc_ocid, update_ocid, update_action (PRECHECK | ROLLING_APPLY | NON_ROLLING_APPLY)
+- name: "VM Cluster update (oci db cloud-vm-cluster update): {{ update_action }}"
+  ansible.builtin.include_tasks: oci_cli.yml
+  vars:
+    oci_args: >-
+      {{ ['db', 'cloud-vm-cluster', 'update',
+          '--cloud-vm-cluster-id', vmc_ocid,
+          '--update-id', update_ocid,
+          '--update-action', update_action]
+         + (['--update-mode', update_mode] if update_mode | default('') | length > 0 else [])
+         + (['--is-older-version-acknowledged', 'true'] if older_release | default(false) | bool else [])
+         + ['--force'] }}
+
+- name: Wait until the operation ends (work request)
+  ansible.builtin.include_tasks: wait_operation.yml
+  vars:
+    wait_kind: vm_cluster
+    wait_ocid: "{{ vmc_ocid }}"

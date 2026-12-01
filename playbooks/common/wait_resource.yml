@@ -1,0 +1,48 @@
+---
+# common/wait_resource.yml – wait until a long OCI operation started with the OCI CLI ends. Read-only.
+# Use it after commands that return at once (update, switchover, datapatch...).
+# Inputs:  wait_kind  – database | db_home | vm_cluster
+#          wait_ocid  – OCID of the resource
+#          wait_retries (default 480) x wait_delay (default 60 s) = 8 hours
+# The resource is "busy" until its state is AVAILABLE or a failed/terminal state.
+- name: Give the service time to change the state
+  ansible.builtin.pause:
+    seconds: "{{ wait_first_pause | default(60) }}"
+
+- name: Wait for the database
+  oracle.oci.oci_database_database_facts:
+    database_id: "{{ wait_ocid }}"
+  register: _wait_db
+  until: _wait_db.databases[0].lifecycle_state in ['AVAILABLE', 'FAILED', 'RESTORE_FAILED', 'TERMINATED']
+  retries: "{{ wait_retries | default(480) }}"
+  delay: "{{ wait_delay | default(60) }}"
+  when: wait_kind == 'database'
+
+- name: Wait for the Database Home
+  oracle.oci.oci_database_db_home_facts:
+    db_home_id: "{{ wait_ocid }}"
+  register: _wait_home
+  until: _wait_home.db_homes[0].lifecycle_state in ['AVAILABLE', 'FAILED', 'TERMINATED']
+  retries: "{{ wait_retries | default(480) }}"
+  delay: "{{ wait_delay | default(60) }}"
+  when: wait_kind == 'db_home'
+
+- name: Wait for the VM Cluster
+  oracle.oci.oci_database_cloud_vm_cluster_facts:
+    cloud_vm_cluster_id: "{{ wait_ocid }}"
+  register: _wait_vmc
+  until: _wait_vmc.cloud_vm_clusters[0].lifecycle_state in ['AVAILABLE', 'FAILED', 'TERMINATED']
+  retries: "{{ wait_retries | default(480) }}"
+  delay: "{{ wait_delay | default(60) }}"
+  when: wait_kind == 'vm_cluster'
+
+- name: Check the final state
+  vars:
+    _final: >-
+      {{ (_wait_db.databases[0] if wait_kind == 'database'
+          else _wait_home.db_homes[0] if wait_kind == 'db_home'
+          else _wait_vmc.cloud_vm_clusters[0]) }}
+  ansible.builtin.assert:
+    that: _final.lifecycle_state == 'AVAILABLE'
+    fail_msg: "{{ wait_kind }} state: {{ _final.lifecycle_state }} – {{ _final.lifecycle_details | default('') }}. Check the work request in the OCI Console."
+    success_msg: "{{ wait_kind }} is AVAILABLE"

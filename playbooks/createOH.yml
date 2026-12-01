@@ -1,0 +1,25 @@
+---
+# createOH.yml – create an empty Database Home (for example the target of an out-of-place update).
+# Tool: oracle.oci; OCI CLI with older_release=true (N-1 / N-2 acknowledgment, October 2026).
+# Usage:
+#   ansible-playbook playbooks/createOH.yml -e @resources/exadb-a.yml \
+#     -e db_home_display_name=dbhome-19-ru-new [-e older_release=true]
+#   (uses image_ocid from the resource file; or -e db_version=... without an image)
+- name: Create an empty Database Home
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [vmc_ocid, db_home_display_name]
+
+    - name: Step 1 – create the Database Home
+      ansible.builtin.include_tasks: common/create_db_home.yml
+      vars:
+        with_cdb: false
+
+    - name: Show the Database Home OCID
+      ansible.builtin.debug:
+        msg: "db_home_ocid: {{ created_db_home_ocid }}  (put it in resources/<exadb>.yml)"

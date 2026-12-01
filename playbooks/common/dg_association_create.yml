@@ -1,0 +1,19 @@
+---
+# common/dg_association_create.yml – add one standby with the Data Guard association model (oracle.oci).
+# For new setups Oracle recommends the Data Guard group (OCI CLI, see addStandby.yml).
+# Inputs:  primary_db_ocid, standby_vmc_ocid, standby_home_ocid, admin_password,
+#          protection_mode, transport_type
+- name: Add the standby (oracle.oci.oci_database_data_guard_association)
+  oracle.oci.oci_database_data_guard_association:
+    database_id: "{{ primary_db_ocid }}"
+    creation_type: ExistingVmCluster
+    peer_vm_cluster_id: "{{ standby_vmc_ocid }}"
+    peer_db_home_id: "{{ standby_home_ocid }}"
+    database_admin_password: "{{ admin_password }}"
+    protection_mode: "{{ protection_mode }}"
+    transport_type: "{{ transport_type }}"
+    is_active_data_guard_enabled: "{{ active_data_guard | default(false) }}"
+    state: present
+    wait_timeout: "{{ dg_wait_timeout | default(14400) }}"
+  register: dga_result
+  no_log: true

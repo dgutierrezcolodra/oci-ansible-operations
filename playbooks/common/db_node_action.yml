@@ -1,0 +1,11 @@
+---
+# common/db_node_action.yml – graceful power action on one VM of the VM Cluster (oracle.oci).
+# Inputs:  db_node_ocid, node_action (stop | start | softreset | reset)
+#          softreset: ACPI shutdown and power on · reset: power off and power on
+# A stopped VM is still billed. Force actions are not in the collection: see forceDBNode.yml.
+- name: "VM action (oracle.oci.oci_database_db_node_actions): {{ node_action }}"
+  oracle.oci.oci_database_db_node_actions:
+    db_node_id: "{{ db_node_ocid }}"
+    action: "{{ node_action }}"
+    wait_timeout: "{{ node_wait_timeout | default(3600) }}"
+  register: node_action_result

@@ -1,0 +1,16 @@
+---
+# common/list_databases.yml – list the databases of one Database Home. Read-only.
+# Inputs:  compartment_ocid, list_db_home_ocid
+# Output:  home_databases (oracle.oci facts result)
+- name: List the databases of the Database Home (oracle.oci.oci_database_database_facts)
+  oracle.oci.oci_database_database_facts:
+    compartment_id: "{{ compartment_ocid }}"
+    db_home_id: "{{ list_db_home_ocid }}"
+  register: home_databases
+
+- name: Show the databases
+  ansible.builtin.debug:
+    msg: "{{ item.db_name }}  {{ item.lifecycle_state }}  cdb_ocid: {{ item.id }}"
+  loop: "{{ home_databases.databases }}"
+  loop_control:
+    label: "{{ item.db_name }}"

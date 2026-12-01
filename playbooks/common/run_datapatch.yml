@@ -1,0 +1,13 @@
+---
+# common/run_datapatch.yml – datapatch precheck or apply on one database (OCI CLI), then wait.
+# Inputs:  db_ocid, datapatch_action (PRECHECK | APPLY)
+- name: "Datapatch (oci db database run-data-patch): {{ datapatch_action }}"
+  ansible.builtin.include_tasks: oci_cli.yml
+  vars:
+    oci_args: [db, database, run-data-patch, --database-id, "{{ db_ocid }}", --action, "{{ datapatch_action }}"]
+
+- name: Wait until datapatch ends (work request)
+  ansible.builtin.include_tasks: wait_operation.yml
+  vars:
+    wait_kind: database
+    wait_ocid: "{{ db_ocid }}"

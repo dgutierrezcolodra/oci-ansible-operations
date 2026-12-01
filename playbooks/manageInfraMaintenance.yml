@@ -1,0 +1,33 @@
+---
+# manageInfraMaintenance.yml – set the infrastructure maintenance preferences and list the next runs.
+# Oracle maintains the Exadata Infrastructure (quarterly and monthly); you choose when and how.
+# Tool: oracle.oci
+# Usage:
+#   ansible-playbook playbooks/manageInfraMaintenance.yml -e @resources/exadb-a.yml            # list only
+#   ansible-playbook playbooks/manageInfraMaintenance.yml -e @resources/exadb-a.yml -e set_window=true
+- name: Manage infrastructure maintenance
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Example window. If you change it here, ignore it in the Google stack (one owner per field).
+    maintenance_window:
+      preference: CUSTOM_PREFERENCE
+      patching_mode: ROLLING
+      months: [{name: FEBRUARY}, {name: MAY}, {name: AUGUST}, {name: NOVEMBER}]
+      weeks_of_month: [2]
+      days_of_week: [{name: SATURDAY}]
+      hours_of_day: [4]
+      lead_time_in_weeks: 2
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [compartment_ocid, exa_ocid]
+
+    - name: Step 1 – set the maintenance preferences
+      ansible.builtin.include_tasks: common/set_maintenance_window.yml
+      when: set_window | default(false) | bool
+
+    - name: Step 2 – list the scheduled maintenance runs
+      ansible.builtin.include_tasks: common/list_maintenance_runs.yml

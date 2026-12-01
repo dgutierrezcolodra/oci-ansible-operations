@@ -1,0 +1,24 @@
+---
+# runDatapatch.yml – run datapatch on its own (January 2026): precheck, then apply.
+# Use it after a patch with skip_datapatch=true. A standby gets the changes through redo.
+# Tool: OCI CLI (oci db database run-data-patch) – not in the collection.
+# Usage:
+#   ansible-playbook playbooks/runDatapatch.yml -e @resources/exadb-a.yml [-e apply=false]
+- name: Run datapatch on its own
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    apply: true
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [cdb_ocid]
+
+    - name: Steps 1-2 – datapatch precheck, then apply (OCI CLI), then wait
+      ansible.builtin.include_tasks: common/run_datapatch.yml
+      vars:
+        db_ocid: "{{ cdb_ocid }}"
+        datapatch_action: "{{ item }}"
+      loop: "{{ ['PRECHECK'] + (['APPLY'] if apply | bool else []) }}"

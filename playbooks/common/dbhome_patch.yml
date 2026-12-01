@@ -1,0 +1,15 @@
+---
+# common/dbhome_patch.yml – in-place patch of a Database Home with a custom image (oracle.oci).
+# Every database in the home restarts, node by node.
+# Inputs:  db_home_ocid, image_ocid, patch_action (PRECHECK | APPLY)
+# Not in oracle.oci 5.5.0: skip datapatch and the older release acknowledgment -> use the OCI CLI
+# (oci db db-home update --db-version '{... "patchOptions": {"shouldSkipDataPatch": true},
+#  "isOlderVersionAcknowledged": true}')
+- name: "Database Home patch (oracle.oci.oci_database_db_home): {{ patch_action }}"
+  oracle.oci.oci_database_db_home:
+    db_home_id: "{{ db_home_ocid }}"
+    patch_details:
+      database_software_image_id: "{{ image_ocid }}"
+      action: "{{ patch_action }}"
+    wait_timeout: "{{ db_home_wait_timeout | default(14400) }}"
+  register: dbhome_patch_result

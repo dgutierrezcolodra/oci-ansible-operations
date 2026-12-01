@@ -1,0 +1,21 @@
+---
+# patchOutOfPlaceCDB.yml – out-of-place update (recommended): move the database to a new Database Home
+# with the target version. Easy rollback: move it back. Moving to an existing home is not restricted
+# by the release selection rule.
+# Tool: oracle.oci. Create the target home first (createOH.yml, for example from a custom image).
+# Usage:
+#   ansible-playbook playbooks/patchOutOfPlaceCDB.yml -e @resources/exadb-a.yml
+- name: Move a database to a new Database Home
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [cdb_ocid, new_db_home_ocid]
+
+    - name: Step 1 – move the database (datapatch runs as part of the move)
+      ansible.builtin.include_tasks: common/move_database.yml
+      vars:
+        db_ocid: "{{ cdb_ocid }}"

@@ -1,0 +1,26 @@
+---
+# restartDBNode.yml – graceful restart of one VM: stop, then start.
+# Tool: oracle.oci (db_node_actions: stop | start | softreset | reset)
+# Since June 2026: a VM that doesn't answer 30 minutes after a Reboot or a Stop gets a force action
+# automatically. Manual force actions: forceDBNode.yml. Power actions need DB_NODE_POWER_ACTIONS.
+# Usage:
+#   ansible-playbook playbooks/restartDBNode.yml -e @resources/exadb-a.yml
+- name: Restart a VM of the VM Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [db_node_ocid]
+
+    - name: Step 1 – stop the VM
+      ansible.builtin.include_tasks: common/db_node_action.yml
+      vars:
+        node_action: stop
+
+    - name: Step 2 – start the VM
+      ansible.builtin.include_tasks: common/db_node_action.yml
+      vars:
+        node_action: start
