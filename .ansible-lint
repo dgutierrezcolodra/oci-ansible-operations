@@ -1,0 +1,6 @@
+---
+# ansible-lint settings for this repository.
+# The lab solutions run from playbooks/ (copy them there): their includes don't resolve in labs/solutions/.
+profile: production
+exclude_paths:
+  - labs/solutions/

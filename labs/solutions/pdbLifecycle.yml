@@ -1,0 +1,43 @@
+---
+# Lab 5 solution – pdbLifecycle.yml: a new operation built only from common tasks.
+# Create a PDB, stop it, start it. Dev only. Clean up with deleteResources.yml.
+# Copy it to playbooks/ to run it (the includes are relative to playbooks/).
+# Tool: oracle.oci
+# Usage:
+#   ansible-playbook playbooks/pdbLifecycle.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
+#     -e new_pdb_name=LAB<your initials> [-e pdb_backup=false]
+- name: Create a PDB, then stop and start it
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [cdb_ocid, new_pdb_name]
+
+    - name: Step 1 – read the passwords (OCI Vault or ansible-vault)
+      ansible.builtin.include_tasks: common/load_secrets.yml
+      vars:
+        secret_names: [pdb_admin_password, tde_password]
+
+    - name: Step 2 – create the PDB
+      ansible.builtin.include_tasks: common/create_pdb.yml
+
+    # pdb_ocid comes from the configuration file (-e @) and always wins:
+    # pass the new PDB with another name, target_pdb_ocid.
+    - name: Step 3 – stop the new PDB
+      ansible.builtin.include_tasks: common/pdb_action.yml
+      vars:
+        target_pdb_ocid: "{{ created_pdb_ocid }}"
+        pdb_action: stop
+
+    - name: Step 4 – start the new PDB
+      ansible.builtin.include_tasks: common/pdb_action.yml
+      vars:
+        target_pdb_ocid: "{{ created_pdb_ocid }}"
+        pdb_action: start
+
+    - name: Show the new PDB
+      ansible.builtin.debug:
+        msg: "pdb_ocid: {{ created_pdb_ocid }}  (delete it with deleteResources.yml -e delete_pdb_ocid=...)"

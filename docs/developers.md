@@ -21,6 +21,7 @@ playbooks/
 | Inputs | Start every master with `common/check_vars.yml`. It stops on a missing value or a `<placeholder>`. |
 | Passwords | Read them with `common/load_secrets.yml` (OCI Vault, or ansible-vault). Every task that handles one has `no_log: true`. |
 | Outputs | Name new facts `created_*`: a `set_fact` never wins over a variable passed with `-e`. |
+| Computed inputs | A master passes a value that it computed (for example `created_pdb_ocid`) with a name that isn't in the configuration file, like `target_pdb_ocid`: the configuration file always wins. |
 | Long operations | Modules: `wait_timeout`. OCI CLI: `common/wait_operation.yml` waits for the work request and fails on error. |
 | Errors | VM Cluster updates use `block` / `rescue` / `always` and show the update history on failure. |
 | Safety | No `force_create`. Destructive operations need an explicit `confirm_*=true`. |

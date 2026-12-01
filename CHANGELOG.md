@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 – December 2026
+
+Hands-on labs for the workshop deck v2.0 (know-how focus).
+
+- New `labs/`: seven labs for a dev VM Cluster (control node, configuration repository, facts, fail early, one OCI CLI call, a new operation from common tasks, a change through a merge request), with solutions for labs 4 and 5.
+- `common/pdb_action.yml` accepts `target_pdb_ocid`, so a master can act on a PDB that it just created (the configuration file always wins over `pdb_ocid`).
+- README and `docs/developers.md`: links to the labs and the computed-inputs convention.
+
 ## 2.1.1 – December 2026
 
 Documentation for operators: shorter and task-oriented.

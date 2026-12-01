@@ -1,0 +1,28 @@
+---
+# Lab 4 solution – listDbHomes.yml: list the Database Homes of the VM Cluster with the OCI CLI. Read-only.
+# Copy it to playbooks/ to run it (the includes are relative to playbooks/).
+# Tool: OCI CLI (oci db db-home list), through common/oci_cli.yml.
+# Usage:
+#   ansible-playbook playbooks/listDbHomes.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml
+- name: List the Database Homes of the VM Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.include_tasks: common/check_vars.yml
+      vars:
+        required_vars: [compartment_ocid, vmc_ocid]
+
+    - name: Step 1 – list the Database Homes (OCI CLI, read-only)
+      ansible.builtin.include_tasks: common/oci_cli.yml
+      vars:
+        oci_change: false
+        oci_args: [db, db-home, list, --compartment-id, "{{ compartment_ocid }}", --vm-cluster-id, "{{ vmc_ocid }}", --all]
+
+    - name: Show the Database Homes
+      ansible.builtin.debug:
+        msg: "{{ item['display-name'] }}  {{ item['db-version'] }}  {{ item['lifecycle-state'] }}  {{ item.id }}"
+      loop: "{{ [] if oci_out is mapping else oci_out }}"
+      loop_control:
+        label: "{{ item['display-name'] }}"

@@ -1,7 +1,7 @@
 # oci-ansible-operations
 
 Ansible playbooks for **Day 2 operations on ExaDB-D on Oracle AI Database@Google Cloud**.
-Companion of the workshop *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (deck v1.3, December 2026).
+Companion of the workshop *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (deck v2.0, December 2026).
 
 ## In one minute
 
@@ -100,6 +100,7 @@ The header of each playbook lists all its inputs.
 
 ## More
 
+- [labs/](labs/) – hands-on labs for your dev VM Cluster, with solutions.
 - [config-examples/](config-examples/) – how to build your configuration repositories.
 - [docs/secrets.md](docs/secrets.md) – OCI Vault or ansible-vault.
 - [docs/one-owner-per-field.md](docs/one-owner-per-field.md) – Terraform on Google Cloud and Ansible in OCI, without conflicts.

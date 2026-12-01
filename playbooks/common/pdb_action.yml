@@ -1,9 +1,12 @@
 ---
 # common/pdb_action.yml – start or stop a PDB (oracle.oci).
-# Inputs:  pdb_ocid, pdb_action (start | stop)
+# Inputs:  pdb_action (start | stop)
+#          target_pdb_ocid – a PDB that the master just created (created_pdb_ocid), or
+#          pdb_ocid        – the PDB of the configuration file (default)
+# A master can't pass pdb_ocid itself: the configuration file (-e @) always wins.
 # On a VM the same is: dbaascli pdb open | close --dbname <cdb> --pdbName <pdb>
 - name: "PDB action (oracle.oci.oci_database_pluggable_database_actions): {{ pdb_action }}"
   oracle.oci.oci_database_pluggable_database_actions:
-    pluggable_database_id: "{{ pdb_ocid }}"
+    pluggable_database_id: "{{ target_pdb_ocid | default(pdb_ocid) }}"
     action: "{{ pdb_action }}"
   register: pdb_action_result
