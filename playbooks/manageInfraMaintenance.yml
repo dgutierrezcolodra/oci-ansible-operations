@@ -10,7 +10,8 @@
   connection: local
   gather_facts: false
   vars:
-    # Example window. If you change it here, ignore it in the Google stack (one owner per field).
+    # Default example. Set maintenance_window in the configuration file: it wins over this default.
+    # If Ansible owns it, ignore it in the Google Cloud stack (one owner per field).
     maintenance_window:
       preference: CUSTOM_PREFERENCE
       patching_mode: ROLLING

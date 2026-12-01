@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.1 – December 2026
+
+Documentation for operators: shorter and task-oriented.
+
+- README: one command, set-up in five steps, one operations table with the inputs to add, rules, and what to do when it fails.
+- New `docs/developers.md`: how the code works and how to add an operation (moved from the README).
+- Simpler `docs/secrets.md` and `config-examples/README.md`.
+- The configuration examples include the infrastructure maintenance window (it wins over the default in `manageInfraMaintenance.yml`).
+
 ## 2.1.0 – December 2026
 
 Aligned with the workshop deck v1.3: separation of duties, as in the Multi-Cloud Control Plane.

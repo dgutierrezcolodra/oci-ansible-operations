@@ -1,26 +1,22 @@
-# Secrets
+# Passwords
 
-Passwords never go in the configuration files, in the inventory or in Git in clear text. The playbooks need three of them:
+No password goes in Git in clear text: not in this repository, not in the configuration repositories.
 
-| Variable | Used by |
-|---|---|
-| `admin_password` | createOHCDB, createCDB, createNonCDB, addStandby, dataGuardRoleChange, snapshotStandby |
-| `tde_password` | createOHCDB, createCDB, createNonCDB, createPDB |
-| `pdb_admin_password` | createPDB |
+The playbooks need up to three passwords. For each one: if the variable is already set (ansible-vault), they use it; if not, they read the OCI Vault secret.
 
-`common/load_secrets.yml` gets each one in this order:
+| Password | Option 1 – OCI Vault (recommended) | Option 2 – ansible-vault | Used by |
+|---|---|---|---|
+| `admin_password` | `admin_password_secret_ocid` | `admin_password` | createOHCDB, createCDB, createNonCDB, addStandby, dataGuardRoleChange, snapshotStandby |
+| `tde_password` | `tde_password_secret_ocid` | `tde_password` | createOHCDB, createCDB, createNonCDB, createPDB |
+| `pdb_admin_password` | `pdb_admin_password_secret_ocid` | `pdb_admin_password` | createPDB |
 
-1. The variable is already defined (for example from an ansible-vault file) → it is used as it is.
-2. Else `<name>_secret_ocid` is set → `common/get_secret.yml` reads the secret from **OCI Vault** at runtime.
-3. Else the play stops with a clear message.
-
-Every task that handles a password runs with `no_log: true`.
+If none is set, the playbook stops and tells you which one is missing. Every task that handles a password runs with `no_log: true`.
 
 ## Option 1 – OCI Vault (recommended)
 
-1. Create the secrets in an OCI Vault (in the paired region). Use separate secrets for each environment.
-2. Give the runner identity of each environment read access to the secrets of that environment only (`secret-family`, or a narrower policy on the vault).
-3. Put the secret OCIDs in the configuration file of the ExaDB-D:
+1. Create the secrets in OCI Vault, in the paired OCI region. Use separate secrets for each environment.
+2. Give the OCI identity of each environment read access to the secrets of that environment only.
+3. Put the secret OCIDs in the configuration file. They are identifiers, not secrets:
 
 ```yaml
 # nonprod-exadb/dev/eu-frankfurt-1/exadb-a.yml
@@ -29,14 +25,14 @@ tde_password_secret_ocid: "ocid1.vaultsecret.oc1.<region>.<...>"
 pdb_admin_password_secret_ocid: "ocid1.vaultsecret.oc1.<region>.<...>"
 ```
 
-The secret OCIDs are identifiers, not secrets: they can be in Git. The common task reads the current version of the secret with `oracle.oci.oci_secrets_secret_bundle_facts` and decodes it from base64.
+The playbook reads the current version of each secret at runtime.
 
 ## Option 2 – ansible-vault
 
-For static files, in the configuration repository. Ansible reads `group_vars/all/` next to the inventory file for every host of the play, the implicit `localhost` included. So each environment folder has its own encrypted file.
+An encrypted file next to the inventory of the environment, in the configuration repository. Ansible reads it for every host of the play, `localhost` included.
 
 ```bash
-CFG=../nonprod-exadb/dev/eu-frankfurt-1          # one environment of a configuration repository
+CFG=../nonprod-exadb/dev/eu-frankfurt-1
 mkdir -p $CFG/group_vars/all
 cat > $CFG/group_vars/all/vault.yml <<'EOF'
 admin_password: "<...>"
@@ -46,11 +42,11 @@ EOF
 ansible-vault encrypt $CFG/group_vars/all/vault.yml
 
 ansible-playbook playbooks/createPDB.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
-  -e new_pdb_name=SALESPDB2 --vault-password-file <file>     # the file lives only in the runner of this environment
+  -e new_pdb_name=SALESPDB2 --vault-password-file <file>
 ```
 
-Commit only the encrypted file, in the configuration repository. Never commit the vault password file (this repository's `.gitignore` excludes `.vault_pass*`; add the same rule to your configuration repositories).
+Commit only the encrypted file. The vault password file stays in the runner of that environment, never in Git.
 
 ## The OCI CLI and passwords
 
-Some operations need the OCI CLI (Data Guard group, snapshot standby). The CLI takes the password on the command line (`--database-admin-password`), so those tasks run with `oci_secret: true`, which sets `no_log` on the task. On a shared runner, remember that other users of the machine can see the process list while the command runs: use a dedicated runner.
+The OCI CLI takes some passwords on the command line (`--database-admin-password`: Data Guard group, snapshot standby). Those tasks hide their output (`no_log`), but other users of the same machine can see the process list while the command runs. Use a dedicated runner.

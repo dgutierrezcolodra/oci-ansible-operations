@@ -41,3 +41,14 @@ pdb_admin_password_secret_ocid: "<ocid1.vaultsecret...>"
 # --- SSH tasks (dbaascli) -------------------------------------------------------------------
 # Private IP of one VM of THIS VM Cluster (see: ansible-inventory --graph).
 target_node: "<private IP of a VM of the VM Cluster>"
+
+# --- Infrastructure maintenance preferences (manageInfraMaintenance.yml -e set_window=true) -
+# Uncomment to set your own window. If Ansible owns it, ignore it in the Google Cloud stack.
+# maintenance_window:
+#   preference: CUSTOM_PREFERENCE
+#   patching_mode: ROLLING
+#   months: [{name: FEBRUARY}, {name: MAY}, {name: AUGUST}, {name: NOVEMBER}]
+#   weeks_of_month: [2]
+#   days_of_week: [{name: SATURDAY}]
+#   hours_of_day: [4]
+#   lead_time_in_weeks: 2

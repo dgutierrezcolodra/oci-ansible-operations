@@ -4,7 +4,7 @@
 # Usage:
 #   ansible-playbook playbooks/createOH.yml -i $CFG/dbhosts.oci.yml -e @$CFG/exadb-a.yml \
 #     -e db_home_display_name=dbhome-19-ru-new [-e older_release=true]
-#   (uses image_ocid from the resource file; or -e db_version=... without an image)
+#   (uses image_ocid from the configuration file; or -e db_version=... without an image)
 - name: Create an empty Database Home
   hosts: localhost
   connection: local
