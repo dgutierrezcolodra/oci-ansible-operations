@@ -14,6 +14,9 @@ You need a database software image with a newer Release Update than your dev Dat
    ```
 
    Paste the `PLAY RECAP` in the merge request.
+
+   > **With a pipeline** ([docs/pipeline.md](../docs/pipeline.md)): a check run with `--check` does not call OCI. Run this precheck as a request of its own, then the apply as the next one.
+
 3. **Reviewer** (a colleague, not the author) checks:
    - one environment only (`dev`), and the right OCIDs;
    - the precheck result: `failed=0`.

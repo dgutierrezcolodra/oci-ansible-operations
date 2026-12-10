@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 – December 2026
+
+The pipeline, for the workshop deck v2.2. Documentation only: no change to the playbooks.
+
+- New `docs/pipeline.md`: run the playbooks from a pipeline, with the rules of the reference implementation (Multi-Cloud Control Plane): one environment and one region per request, an allow-list of playbooks, only the fields of the operation, one runner and OCI identity per environment, pinned versions, one run at a time, logs as evidence. It also explains what runs with `--check`.
+- Lab 6: a note for runs through a pipeline.
+- README: link to `docs/pipeline.md`; deck v2.2.
+
 ## 2.2.0 – December 2026
 
 Hands-on labs for the workshop deck v2.0 (know-how focus).

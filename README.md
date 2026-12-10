@@ -1,7 +1,7 @@
 # oci-ansible-operations
 
 Ansible playbooks for **Day 2 operations on ExaDB-D on Oracle AI Database@Google Cloud**.
-Companion of the workshop *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (deck v2.0, December 2026).
+Companion of the workshop *ExaDB-D Ansible Operations on Oracle AI Database@Google Cloud* (deck v2.2, December 2026).
 
 ## In one minute
 
@@ -105,6 +105,7 @@ The header of each playbook lists all its inputs.
 - [docs/secrets.md](docs/secrets.md) – OCI Vault or ansible-vault.
 - [docs/one-owner-per-field.md](docs/one-owner-per-field.md) – Terraform on Google Cloud and Ansible in OCI, without conflicts.
 - [docs/developers.md](docs/developers.md) – for IaC developers: how the code works, and how to add an operation.
+- [docs/pipeline.md](docs/pipeline.md) – run the playbooks from a pipeline: the rules of the reference implementation.
 - The operating model: [Multi-Cloud Control Plane](https://github.com/oracle-devrel/technology-engineering/tree/main/oci-and-db/foundation/operations-advisory/multi-cloud-operating-models/multi-cloud-control-plane) and [Git Security](https://github.com/oracle-devrel/technology-engineering/tree/main/oci-and-db/foundation/operations-advisory/multi-cloud-operating-models/operational-security/git-security).
 
 **Versions (December 1, 2026):** Python 3.13+, ansible-core `>=2.22,<2.24`, `oracle.oci` 5.5.0, OCI CLI 3.97.1, OCI Python SDK `>=2.152.1`. They are pinned in `requirements.txt`, `requirements.yml` and `execution-environment.yml`.
